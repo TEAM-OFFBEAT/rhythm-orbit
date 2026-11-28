@@ -37,6 +37,7 @@ public class Def02SurpriseEventHandler : MonoBehaviour, ISurpriseEventHandler, I
     [Tooltip("네트워크 모드에서는 targetPlayerId와 내 localPlayerId가 같을 때만 암전을 적용한다.")]
     [SerializeField] private bool applyOnlyToTargetPlayerInNetwork = true;
 
+    private GameManager gameManager;
     private SurpriseEventContext activeContext;
     private Coroutine preludeCoroutine;
     private Coroutine fadeOutCoroutine;
@@ -48,6 +49,7 @@ public class Def02SurpriseEventHandler : MonoBehaviour, ISurpriseEventHandler, I
 
     private void Awake()
     {
+        gameManager = FindAnyObjectByType<GameManager>();
         if (defenseTurn == null)
         {
             defenseTurn = FindAnyObjectByType<DefenseTurn>();
@@ -416,6 +418,9 @@ public class Def02SurpriseEventHandler : MonoBehaviour, ISurpriseEventHandler, I
 
     private bool ShouldApplyToThisScreen(SurpriseEventContext context)
     {
+        // 싱글 화면은 P1의 시점이다. 봇이 받은 암전으로 플레이어 시야를 가리지 않는다.
+        if (gameManager != null && gameManager.IsSinglePlayer && context.targetPlayerId != 1)
+            return false;
         if (!applyOnlyToTargetPlayerInNetwork)
         {
             return true;
