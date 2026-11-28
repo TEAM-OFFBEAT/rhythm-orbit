@@ -485,6 +485,7 @@ public class GameManager : MonoBehaviour
 
         NoteRenderer.Instance?.ClearGhostDisappearAnimations();
         resultPanelUI?.HideAll();
+        sanitySystem?.SetSinglePlayerMode(isSinglePlayer);
         sanitySystem?.ResetSanity();
         hud?.ClearAttackProgress();
         hud?.ClearJudgments();
@@ -796,6 +797,15 @@ public class GameManager : MonoBehaviour
         // (step 0은 공격 시작 경계라 제외, step notesPerTurn은 공격 종료 경계라 제외)
         int maxPlayable = (setting?.notesPerTurn ?? 8) - 1;
         noteCount = Mathf.Min(noteCount, maxPlayable);
+        var activeEvent = surpriseEventManager?.ActiveEvent;
+        if (isSinglePlayer && activeEvent != null &&
+            activeEvent.eventId == SurpriseEventId.EVT_ATK_01_IncompleteTransmission &&
+            activeEvent.targetPlayerId == attackerPlayerId)
+        {
+            var handler = surpriseEventManager.GetComponentInChildren<Atk01SurpriseEventHandler>(true);
+            if (handler != null)
+                noteCount = Mathf.Min(noteCount, handler.GetMaximumNoteCount(timeSignatureMode));
+        }
 
         string msg = randomMessageProvider.GetRandomMessage(noteCount, rng);
         currentAttackMessage = msg;

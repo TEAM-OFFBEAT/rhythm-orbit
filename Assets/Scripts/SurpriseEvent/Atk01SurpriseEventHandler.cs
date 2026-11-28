@@ -29,6 +29,11 @@ public class Atk01SurpriseEventHandler : MonoBehaviour, ISurpriseEventHandler
         gameManager = FindAnyObjectByType<GameManager>();
     }
 
+    public int GetMaximumNoteCount(TimeSignatureMode mode)
+    {
+        return Mathf.Max(1, mode == TimeSignatureMode.ThreeFour ? maxNoteCount34 : maxNoteCount44);
+    }
+
     public SurpriseEventId EventId => SurpriseEventId.EVT_ATK_01_IncompleteTransmission;
 
     /// <summary>
@@ -44,9 +49,9 @@ public class Atk01SurpriseEventHandler : MonoBehaviour, ISurpriseEventHandler
         activeContext = context;
         if (!ShouldApplyToThisScreen(context)) return;
         attackTurn.OnHalfNoteIncomplete += ApplyIncompletePenalty;
-        bool isThreeFour = gameManager != null &&
-            gameManager.CurrentTimeSignatureMode == TimeSignatureMode.ThreeFour;
-        attackTurn.ActivateDoubleTapMode(isThreeFour ? maxNoteCount34 : maxNoteCount44);
+        TimeSignatureMode mode = gameManager != null
+            ? gameManager.CurrentTimeSignatureMode : TimeSignatureMode.FourFour;
+        attackTurn.ActivateDoubleTapMode(GetMaximumNoteCount(mode));
     }
 
     /// <summary>
