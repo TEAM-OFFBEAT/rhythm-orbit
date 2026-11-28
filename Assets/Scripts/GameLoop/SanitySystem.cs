@@ -44,6 +44,13 @@ public class SanitySystem : MonoBehaviour
     public int P1Sanity { get; private set; }
     public int P2Sanity { get; private set; }
 
+    private bool protectSinglePlayerBot;
+
+    public void SetSinglePlayerMode(bool enabled)
+    {
+        protectSinglePlayerBot = enabled;
+    }
+
     private void Awake()
     {
         ResetSanity();
@@ -133,7 +140,7 @@ public class SanitySystem : MonoBehaviour
     /// </summary>
     private void ApplyDamage(int playerId, int amount)
     {
-        if (amount <= 0) return;
+        if (amount <= 0 || (protectSinglePlayerBot && playerId == 2)) return;
 
         int current = GetSanity(playerId);
         int next = Mathf.Clamp(current - amount, 0, MaxSanity);

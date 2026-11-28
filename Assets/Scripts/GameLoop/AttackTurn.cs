@@ -396,14 +396,14 @@ public class AttackTurn : MonoBehaviour
 
         double elapsed = AudioSettings.dspTime - attackStartDspTime;
 
-        if (doubleTapModeActive && hasPendingHalfNote &&
+        if (!isLocalPlayerAttack)
+            UpdateOpponentDemo(elapsed);
+
+        if (isLocalPlayerAttack && doubleTapModeActive && hasPendingHalfNote &&
             AudioSettings.dspTime - halfNoteCreatedDspTime > halfNoteTimeoutSeconds)
         {
             FlushPendingHalfNote();
         }
-
-        if (!isLocalPlayerAttack)
-            UpdateOpponentDemo(elapsed);
 
         if (elapsed >= attackDuration)
             EndAttack();
@@ -462,7 +462,6 @@ public class AttackTurn : MonoBehaviour
                         nextOpponentDemoIndex++;
                         continue;
                     }
-                    return;
                 }
 
                 // 반쪽 노트를 잠시 표시한 뒤 같은 키를 다시 눌러 완성한다.
@@ -565,7 +564,9 @@ public class AttackTurn : MonoBehaviour
             }
 
             hasPendingHalfNote = true;
-            halfNoteCreatedDspTime = AudioSettings.dspTime;
+            halfNoteCreatedDspTime = scheduledRelativeTime.HasValue
+                ? attackStartDspTime + scheduledRelativeTime.Value
+                : AudioSettings.dspTime;
             pendingGridStep = gridStep;
             pendingNoteType = noteType;
             SoundManager.Instance?.PlaySfx(SfxId.IncompleteSignal);
@@ -600,7 +601,9 @@ public class AttackTurn : MonoBehaviour
                 }
 
                 hasPendingHalfNote = true;
-                halfNoteCreatedDspTime = AudioSettings.dspTime;
+                halfNoteCreatedDspTime = scheduledRelativeTime.HasValue
+                ? attackStartDspTime + scheduledRelativeTime.Value
+                : AudioSettings.dspTime;
                 pendingGridStep = gridStep;
                 pendingNoteType = noteType;
                 SoundManager.Instance?.PlaySfx(SfxId.IncompleteSignal);
@@ -736,6 +739,9 @@ public class AttackTurn : MonoBehaviour
     /// </summary>
     public void DeactivateDoubleTapMode()
     {
+        // 페이즈 루프가 먼저 종료되더라도 예정된 봇 입력을 모두 처리한다.
+        if (!isLocalPlayerAttack && isRunning)
+            UpdateOpponentDemo(AudioSettings.dspTime - attackStartDspTime);
         FlushPendingHalfNote();
         doubleTapModeActive = false;
     }
