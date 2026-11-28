@@ -58,7 +58,7 @@ public class MainLoopControlUI : MonoBehaviour
     private void Update()
     {
         var keyboard = Keyboard.current;
-        if (keyboard == null || gameManager == null || NetworkManager.Instance != null ||
+        if (keyboard == null || gameManager == null || gameManager.IsSinglePlayer || NetworkManager.Instance != null ||
             isRestarting || SceneLoadingScreen.IsLoading)
             return;
 
