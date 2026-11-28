@@ -10,12 +10,19 @@ public class Atk02SurpriseEventHandler : MonoBehaviour, ISurpriseEventHandler
     [Tooltip("레인 전체를 덮는 펄스 오버레이 오브젝트. Animator에 EffectsPulse.anim이 설정돼 있어야 한다.")]
     [SerializeField] private GameObject pulseOverlay;
 
+    private GameManager gameManager;
+
+    private void Awake()
+    {
+        gameManager = FindAnyObjectByType<GameManager>();
+    }
+
     public SurpriseEventId EventId => SurpriseEventId.EVT_ATK_02_PulseInterference;
 
     public void EnterEvent(SurpriseEventContext context) { }
 
     /// <summary>
-    /// 공격 턴 시작 시 펄스 오버레이 활성화. 대상 플레이어 화면에만 적용.
+    /// 공격 턴 시작 시 공격자 화면에만 펄스 오버레이를 활성화한다.
     /// </summary>
     public void BeginEventPhase(SurpriseEventContext context)
     {
@@ -35,8 +42,11 @@ public class Atk02SurpriseEventHandler : MonoBehaviour, ISurpriseEventHandler
 
     private bool ShouldApplyToThisScreen(SurpriseEventContext context)
     {
-        NetworkManager nm = NetworkManager.Instance;
-        if (nm == null) return true;
-        return nm.LocalPlayerId == context.targetPlayerId;
+        NetworkManager network = NetworkManager.Instance;
+        if (network != null)
+            return network.LocalPlayerId == context.targetPlayerId;
+        if (gameManager != null && gameManager.IsSinglePlayer)
+            return context.targetPlayerId == 1;
+        return true;
     }
 }
