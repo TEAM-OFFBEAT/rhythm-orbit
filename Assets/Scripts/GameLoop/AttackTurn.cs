@@ -118,6 +118,8 @@ public class AttackTurn : MonoBehaviour
     private int doubleTapMaxNoteCount;
     private bool hasPendingHalfNote;
     private double halfNoteCreatedDspTime;
+    [SerializeField, Min(0.01f)] private float botDoubleTapGapSeconds = 0.12f;
+    private double botHalfNoteShownDspTime;
     private int pendingGridStep;
     private NoteType pendingNoteType;
 
@@ -457,6 +459,7 @@ public class AttackTurn : MonoBehaviour
                 if (!hasPendingHalfNote)
                 {
                     HandleDoubleTapInput(entry.type, entry.time);
+                    botHalfNoteShownDspTime = AudioSettings.dspTime;
                     if (!hasPendingHalfNote)
                     {
                         nextOpponentDemoIndex++;
@@ -465,8 +468,13 @@ public class AttackTurn : MonoBehaviour
                 }
 
                 // 반쪽 노트를 잠시 표시한 뒤 같은 키를 다시 눌러 완성한다.
-                double secondTapDelay = System.Math.Min(NoteDuration * 0.25, halfNoteTimeoutSeconds * 0.5);
-                if (AudioSettings.dspTime - halfNoteCreatedDspTime < secondTapDelay)
+                double secondTapDelay = System.Math.Min(botDoubleTapGapSeconds,
+                    System.Math.Min(NoteDuration * 0.5, halfNoteTimeoutSeconds * 0.5));
+                double completionDeadline = nextOpponentDemoIndex + 1 < opponentDemoRelativeTimes.Count
+                    ? opponentDemoRelativeTimes[nextOpponentDemoIndex + 1].time
+                    : attackDuration;
+                if (AudioSettings.dspTime - botHalfNoteShownDspTime < secondTapDelay &&
+                    elapsed < completionDeadline)
                     return;
 
                 HandleDoubleTapInput(entry.type, entry.time);

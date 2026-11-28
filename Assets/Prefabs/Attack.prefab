@@ -49,6 +49,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fd468730bc568ec49af001b62d015d96, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AttackTurn
+  botDoubleTapGapSeconds: 0.12
   subdivisions: 2
   attackTimingWindowRatio: 0.25
   rhythmClock: {fileID: 0}
