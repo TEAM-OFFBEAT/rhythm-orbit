@@ -181,6 +181,15 @@ public class GameManager : MonoBehaviour
     internal static bool LocalTestAutoStart;
     internal static bool SinglePlayerRequested;
     private bool isSinglePlayer;
+
+    private sealed class BotAttackPattern
+    {
+        public int[] Steps;
+        public NoteType[] Types;
+    }
+
+    // 박자당 슬롯 수와 목표 개수별로, 이번 경기에서 소비할 순서대로 저장한다.
+    private readonly Dictionary<(int slots, int count), Queue<BotAttackPattern>> botAttackPatterns = new();
     internal TimeSignatureMode CurrentTimeSignatureMode => timeSignatureMode;
     internal bool IsWaitingForLocalTestStart => nextPhaseDspTime == double.MaxValue && !IsGameEnded;
 
@@ -463,6 +472,7 @@ public class GameManager : MonoBehaviour
     /// </summary>
     public void StartGame()
     {
+        PrepareBotAttackPatterns();
         pendingRemoteCommunicationSuccess = false;
         ResetGameEndPresentation();
 
@@ -701,6 +711,58 @@ public class GameManager : MonoBehaviour
         return new System.Random(seed);
     }
 
+    private void PrepareBotAttackPatterns()
+    {
+        botAttackPatterns.Clear();
+        if (!isSinglePlayer) return;
+
+        int botAttackTurns = 0;
+        for (int i = 0; i < GetTotalPlannedAttackTurnCount(); i++)
+            if (GetAttackerForPhase(i) == 2) botAttackTurns++;
+
+        var rng = new System.Random(System.Guid.NewGuid().GetHashCode());
+        var settings = ActiveRoundSettings;
+        foreach (RoundSetting setting in settings)
+        {
+            int slots = setting.notesPerTurn;
+            int maxPlayable = slots - 1;
+            int minCount = Mathf.Min(Mathf.Clamp(setting.minTargetNoteCount, NoteCountGenerator.MinAllowedNoteCount, NoteCountGenerator.MaxAllowedNoteCount), maxPlayable);
+            int maxCount = Mathf.Min(Mathf.Clamp(setting.maxTargetNoteCount, minCount, NoteCountGenerator.MaxAllowedNoteCount), maxPlayable);
+            for (int count = minCount; count <= maxCount; count++)
+            {
+                var key = (slots, count);
+                if (botAttackPatterns.ContainsKey(key)) continue;
+
+                var patterns = new Queue<BotAttackPattern>();
+                for (int turn = 0; turn < botAttackTurns; turn++)
+                    patterns.Enqueue(CreateBotAttackPattern(rng, maxPlayable, count));
+                botAttackPatterns.Add(key, patterns);
+            }
+        }
+    }
+
+    private static BotAttackPattern CreateBotAttackPattern(System.Random rng, int maxSlot, int count)
+    {
+        var candidates = new int[maxSlot];
+        for (int i = 0; i < maxSlot; i++) candidates[i] = i + 1;
+
+        // 필요한 개수만 부분 셔플해 같은 슬롯이 중복 선택되지 않게 한다.
+        var steps = new int[count];
+        for (int i = 0; i < count; i++)
+        {
+            int selected = rng.Next(i, maxSlot);
+            (candidates[i], candidates[selected]) = (candidates[selected], candidates[i]);
+            steps[i] = candidates[i];
+        }
+        System.Array.Sort(steps);
+
+        var types = new NoteType[count];
+        for (int i = 0; i < count; i++)
+            types[i] = rng.Next(2) == 0 ? NoteType.HIGH : NoteType.LOW;
+
+        return new BotAttackPattern { Steps = steps, Types = types };
+    }
+
     // ── Attack Phase ─────────────────────────────────────────────────────────────
 
     private void StartAttackPhase(double phaseStartDspTime, int attackPhaseIdx)
@@ -747,14 +809,9 @@ public class GameManager : MonoBehaviour
         {
             if (isSinglePlayer && attackerPlayerId == 2)
             {
-                var pattern = new NoteType[noteCount];
-                var steps = new int[noteCount];
-                for (int i = 0; i < noteCount; i++)
-                {
-                    pattern[i] = i % 2 == 0 ? NoteType.HIGH : NoteType.LOW;
-                    steps[i] = (i + 1) * notesPerTurn / (noteCount + 1);
-                }
-                attackTurn.StartOpponentAttackDemo(msg, pattern, steps, phaseStartDspTime, notesPerTurn);
+                BotAttackPattern pattern = botAttackPatterns[(notesPerTurn, noteCount)].Dequeue();
+                attackTurn.StartOpponentAttackDemo(
+                    msg, pattern.Types, pattern.Steps, phaseStartDspTime, notesPerTurn);
             }
             else
             {
