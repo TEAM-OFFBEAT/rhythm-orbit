@@ -786,17 +786,10 @@ public class GameManager : MonoBehaviour
         var rng = GetSharedRng(attackPhaseIdx);
         RoundSetting setting = GetRoundSettingByAttackPhase(attackPhaseIdx);
 
-        int noteCount = setting == null
-            ? noteCountGenerator.CreateRandomNoteCount(rng)
-            : noteCountGenerator.CreateRandomNoteCount(
-                rng,
-                setting.minTargetNoteCount,
-                setting.maxTargetNoteCount);
-
         // notesPerTurn - 1 = 이 턴에서 실제로 입력 가능한 최대 스텝 수.
         // (step 0은 공격 시작 경계라 제외, step notesPerTurn은 공격 종료 경계라 제외)
         int maxPlayable = (setting?.notesPerTurn ?? 8) - 1;
-        noteCount = Mathf.Min(noteCount, maxPlayable);
+
         var activeEvent = surpriseEventManager?.ActiveEvent;
         if (activeEvent != null &&
             activeEvent.eventId == SurpriseEventId.EVT_ATK_01_IncompleteTransmission &&
@@ -804,9 +797,13 @@ public class GameManager : MonoBehaviour
         {
             var handler = surpriseEventManager.GetComponentInChildren<Atk01SurpriseEventHandler>(true);
             if (handler != null)
-                noteCount = Mathf.Min(noteCount, handler.GetMaximumNoteCount(timeSignatureMode));
+                maxPlayable = Mathf.Min(maxPlayable, handler.GetMaximumNoteCount(timeSignatureMode));
         }
 
+        int noteCount = setting == null
+            ? noteCountGenerator.CreateRandomNoteCount(rng, maxPlayable)
+            : noteCountGenerator.CreateRandomNoteCount(
+                rng, setting.minTargetNoteCount, setting.maxTargetNoteCount, maxPlayable);
         string msg = randomMessageProvider.GetRandomMessage(noteCount, rng);
         currentAttackMessage = msg;
 
