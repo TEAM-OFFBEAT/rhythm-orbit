@@ -317,6 +317,15 @@ public class ResultPanelUI : MonoBehaviour
             return;
         }
 
+        GameManager gameManager = FindAnyObjectByType<GameManager>();
+        if (gameManager != null && gameManager.IsSinglePlayer)
+        {
+            localReplayRequested = true;
+            SetReplayButtonsInteractable(false);
+            LobbyController.ShowSinglePlayerSelectionOnEnter = true;
+            ReturnToLobby();
+            return;
+        }
         NetworkManager net = NetworkManager.Instance;
 
         if (net == null || !net.IsConnected)

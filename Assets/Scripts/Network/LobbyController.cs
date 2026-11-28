@@ -61,6 +61,7 @@ public class LobbyController : MonoBehaviour, IExclusivePanel
 
     private const string SynopsisSeenKey = "RhythmOrbit.SynopsisSeen";
 
+    internal static bool ShowSinglePlayerSelectionOnEnter;
     private bool selectingSinglePlayer;
     private TimeSignatureMode pendingMode;
     private int lastScreenWidth;
@@ -68,6 +69,11 @@ public class LobbyController : MonoBehaviour, IExclusivePanel
 
     private void Start()
     {
+        if (selectingSinglePlayer)
+        {
+            PlayLobbyBgmOnEnter();
+            return;
+        }
 #if !UNITY_EDITOR
         if (synopsisClip != null && PlayerPrefs.GetInt(SynopsisSeenKey, 0) == 0)
         {
@@ -160,7 +166,11 @@ public class LobbyController : MonoBehaviour, IExclusivePanel
         networkManager.OnDisconnected += HandleLobbyDisconnected;
         networkManager.OnGameStart += HandleGameStart;
 
-        if (networkManager.IsConnected)
+        bool openSingleSelection = ShowSinglePlayerSelectionOnEnter;
+        ShowSinglePlayerSelectionOnEnter = false;
+        if (openSingleSelection)
+            OnSinglePlayer();
+        else if (networkManager.IsConnected)
             ShowModeSelect(enableButtons: networkManager.IsHost, "");
         else
             ShowMainMenu();

@@ -181,6 +181,7 @@ public class GameManager : MonoBehaviour
     internal static bool LocalTestAutoStart;
     internal static bool SinglePlayerRequested;
     private bool isSinglePlayer;
+    internal bool IsSinglePlayer => isSinglePlayer;
 
     private sealed class BotAttackPattern
     {
