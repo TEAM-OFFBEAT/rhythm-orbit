@@ -153,7 +153,6 @@ public class SanitySystem : MonoBehaviour
         OnSanityChanged?.Invoke(P1Sanity, P2Sanity, MaxSanity);
         OnSanityDamaged?.Invoke(playerId, actualDamage);
 
-        Debug.Log($"Sanity Damage / P{playerId} -{actualDamage}");
 
         if (next <= 0)
         {

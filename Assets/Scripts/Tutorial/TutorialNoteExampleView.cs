@@ -73,7 +73,6 @@ public class TutorialNoteExampleView : MonoBehaviour
         SetImageVisible(keyImage, true);
         HideGlow();
 
-        Debug.Log($"TutorialNoteExampleView: ShowNote / object:{name}");
     }
 
     /// <summary>
@@ -109,7 +108,6 @@ public class TutorialNoteExampleView : MonoBehaviour
             glowImage.color = color;
         }
 
-        Debug.Log($"TutorialNoteExampleView: ShowGlowSynced / object:{name}, start:{startTime:0.000}");
     }
 
     /// <summary>

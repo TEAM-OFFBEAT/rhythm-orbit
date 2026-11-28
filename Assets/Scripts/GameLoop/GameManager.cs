@@ -1113,7 +1113,6 @@ public class GameManager : MonoBehaviour
         else
             hud?.ShowP2PanelMessage(msg);
 
-        Debug.Log($"Defense End / miss:{result.MissCount}");
     }
 
     // ── Network Event Handlers ────────────────────────────────────────────────────
@@ -1778,11 +1777,6 @@ public class GameManager : MonoBehaviour
             ? SfxId.TurnSuccess
             : SfxId.TurnFail;
 
-        Debug.Log(
-            $"[TurnResultSFX] {sfxId} / success:{isSuccess}, " +
-            $"state:{currentState}, attacker:P{attackerPlayerId}, local:P{myLocalPlayerId}, " +
-            $"network:{NetworkManager.Instance != null}"
-        );
 
         SoundManager.Instance.PlaySfx(sfxId);
     }

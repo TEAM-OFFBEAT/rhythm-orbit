@@ -739,7 +739,6 @@ public class TutorialDialoguePlayer : MonoBehaviour
 
     private IEnumerator ShowTemporaryRoutine(string text, float seconds, bool hideWhenFinished)
     {
-        Debug.Log($"Tutorial Reaction: {text}");
 
         ClearHighlights();
 

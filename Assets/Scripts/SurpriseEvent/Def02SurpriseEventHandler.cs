@@ -97,7 +97,6 @@ public class Def02SurpriseEventHandler : MonoBehaviour, ISurpriseEventHandler, I
         preludeCoroutine = StartCoroutine(PreludeBlackoutRoutine(context));
         preludeRunning = true;
 
-        Debug.Log("DEF_02 AudioReception 선행 연출 시작");
     }
 
     /// <summary>
@@ -130,7 +129,6 @@ public class Def02SurpriseEventHandler : MonoBehaviour, ISurpriseEventHandler, I
             StartEmergencyFadeToBlack(context);
         }
 
-        Debug.Log("DEF_02 AudioReception 진입");
     }
 
     /// <summary>
@@ -148,7 +146,6 @@ public class Def02SurpriseEventHandler : MonoBehaviour, ISurpriseEventHandler, I
         Subscribe();
         TryApplyDefensePhaseEffect();
 
-        Debug.Log("DEF_02 AudioReception 적용 준비");
     }
 
     /// <summary>
@@ -169,7 +166,6 @@ public class Def02SurpriseEventHandler : MonoBehaviour, ISurpriseEventHandler, I
         activeContext = null;
         preludeRunning = false;
 
-        Debug.Log("DEF_02 AudioReception 종료");
     }
 
     private IEnumerator PreludeBlackoutRoutine(SurpriseEventContext context)
@@ -279,7 +275,6 @@ public class Def02SurpriseEventHandler : MonoBehaviour, ISurpriseEventHandler, I
 
         if (defenseTurn == null || !defenseTurn.IsRunning)
         {
-            Debug.Log("DEF_02: DefenseTurn이 아직 시작되지 않아 OnDefenseBegan을 기다림.");
             return;
         }
 
@@ -291,7 +286,6 @@ public class Def02SurpriseEventHandler : MonoBehaviour, ISurpriseEventHandler, I
         HideNotes();
         HitEffectSpawner.Instance?.SetTopLayerMode(true);
 
-        Debug.Log("DEF_02 AudioReception 적용 시작 / 방어 노트 숨김");
     }
 
     private void HideNotes()

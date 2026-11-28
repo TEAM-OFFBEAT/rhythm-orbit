@@ -464,9 +464,6 @@ public class DefenseTurn : MonoBehaviour
                 w => PacketSerializer.WriteJudgment(w, id, j, hit));
         }
 
-        Debug.Log(
-            $"Defense Judge / noteId:{note.noteId} " +
-            $"type:{note.noteType} → {judgment}");
     }
 
     private void EndDefense()
@@ -485,7 +482,6 @@ public class DefenseTurn : MonoBehaviour
             MissCount = missCount,
         };
 
-        Debug.Log($"Defense End / total:{judgments.Count}, miss:{missCount}");
         OnDefenseEnded?.Invoke(result);
     }
 
@@ -641,7 +637,6 @@ public class DefenseTurn : MonoBehaviour
         RemoveGhostNoteInternal(ghostNote);
         OnGhostNotePassed?.Invoke(ghostNote);
 
-        Debug.Log($"DefenseTurn: Ghost note passed / id:{ghostNote.noteId}");
     }
 
     private void UpdateGhostNotes(double now)

@@ -1067,7 +1067,6 @@ public class TutorialManager : MonoBehaviour
         lastAttackStartDspTime = attackTurn.AttackStartDspTime;
         lastAttackDuration = attackTurn.AttackDuration;
 
-        Debug.Log($"TutorialManager: AttackEnded / notes:{lastAttackNotes.Count}, start:{lastAttackStartDspTime:0.000}, duration:{lastAttackDuration:0.000}");
     }
 
     private void HandleDefenseEnded(DefenseResult result)
@@ -1086,13 +1085,8 @@ public class TutorialManager : MonoBehaviour
             latestDefenseMissCount = result.MissCount;
             latestDefenseTotalCount = result.Judgments == null ? 0 : result.Judgments.Length;
 
-            Debug.Log(
-                $"TutorialManager: DefenseResult 저장 / " +
-                $"total:{latestDefenseTotalCount}, miss:{latestDefenseMissCount}"
-            );
         }
 
-        Debug.Log($"TutorialManager: DefenseEnded / miss:{result.MissCount}");
     }
 
     private void HandleAttackMessageSelected(string message, int targetCount)
@@ -1315,7 +1309,6 @@ public class TutorialManager : MonoBehaviour
             lowNoteExampleView.ShowNote();
         }
 
-        Debug.Log($"TutorialManager: 공격 설명용 UI 노트 예시 표시 / type:{noteType}");
     }
 
     /// <summary>
@@ -1817,10 +1810,6 @@ public class TutorialManager : MonoBehaviour
             ? SfxId.HitHigh
             : SfxId.HitLow;
 
-        Debug.Log(
-            $"[Tutorial SFX] Defense Hit / sfx:{sfxId}, note:{noteType}, " +
-            $"frame:{Time.frameCount}, dsp:{AudioSettings.dspTime:0.000}"
-        );
 
         PlayDirectTutorialHitSfx(noteType);
     }
@@ -2271,10 +2260,6 @@ public class TutorialManager : MonoBehaviour
 
         defenseDialogueDemoCoroutine = null;
 
-        Debug.Log(
-            $"TutorialManager: Defense dialogue demo 완료 / " +
-            $"line:{lineIndex + 1}, start:{demoStartDspTime:0.000}"
-        );
     }
 
     /// <summary>
@@ -2419,10 +2404,6 @@ public class TutorialManager : MonoBehaviour
     /// </summary>
     private IEnumerator PlayAttackBeatDemoSequence(int lineIndex, TutorialGuideLineData lineData)
     {
-        Debug.Log(
-            $"TutorialManager: Attack high beat demo 시작 / " +
-            $"line:{lineIndex + 1}, text:{lineData.text}"
-        );
 
         SpawnBeatDemoNote(
             NoteType.HIGH,
@@ -2436,10 +2417,6 @@ public class TutorialManager : MonoBehaviour
             yield return new WaitForSecondsRealtime(intervalSeconds);
         }
 
-        Debug.Log(
-            $"TutorialManager: Attack low beat demo 시작 / " +
-            $"line:{lineIndex + 1}, text:{lineData.text}"
-        );
 
         SpawnBeatDemoNote(
             NoteType.LOW,
@@ -2468,10 +2445,6 @@ public class TutorialManager : MonoBehaviour
         //hud?.ClearAttackProgress();
         //hud?.UpdateAttackProgress(0, introStarDemoCount);
 
-        Debug.Log(
-            $"TutorialManager: Intro star demo 표시 / " +
-            $"line:{lineIndex + 1}, count:{introStarDemoCount}, text:{lineData.text}"
-        );
     }
 
     /// <summary>

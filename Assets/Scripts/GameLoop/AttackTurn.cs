@@ -322,10 +322,6 @@ public class AttackTurn : MonoBehaviour
 
         OnAttackProgressChanged?.Invoke(0, targetTapCount);
 
-        Debug.Log(
-            $"AttackTurn: Tutorial attack demo started / " +
-            $"side:{attackerSide}, notes:{targetTapCount}, start:{startDspTime:0.000}"
-        );
     }
 
     /// <summary>
@@ -527,7 +523,6 @@ public class AttackTurn : MonoBehaviour
         
         OnAttackNoteCreated?.Invoke(note);
         
-        Debug.Log($"Attack Note Created / id: {note.noteId}, type: {note.noteType}, relativeTime: {note.noteRelativeTime:0.000}s");
     }
 
     private void HandleDoubleTapInput(NoteType noteType, double? scheduledRelativeTime = null)
@@ -649,10 +644,6 @@ public class AttackTurn : MonoBehaviour
 
         missingNoteCount = Mathf.Max(0, targetTapCount - createdNotes.Count);
 
-        Debug.Log(
-            $"Attack End / noteCount: {createdNotes.Count}, target: {targetTapCount}, " +
-            $"missing:{missingNoteCount}, extra:{extraNoteCount}, duplicate:{duplicateInputCount}"
-        );
 
         AttackResult result = new AttackResult
         {
@@ -728,7 +719,6 @@ public class AttackTurn : MonoBehaviour
 
         OnAttackMessageSelected?.Invoke(currentAttackMessage, targetTapCount);
 
-        Debug.Log($"Attack Message Selected / target:{targetTapCount}, message:{currentAttackMessage}");
     }
 
     /// <summary>

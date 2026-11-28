@@ -380,28 +380,6 @@ public class AttackTurnRenderer : MonoBehaviour
         isTransferring = true;
         lastTransferUpdateDspTime = AudioSettings.dspTime;
 
-        double now = AudioSettings.dspTime;
-
-        Debug.Log(
-            $"[Transfer] side:{currentSide}, speed:{transferSpeed:F2}, " +
-            $"normal:{spawnedNotes.Count}, ghost:{spawnedGhostNotes.Count}",
-            this);
-
-        foreach (NoteEntry entry in spawnedGhostNotes)
-        {
-            double travelTime =
-                Mathf.Abs(transferJudgeLineX - entry.initialX) / transferSpeed;
-
-            double departureTime = entry.judgeTime - travelTime;
-
-            Debug.Log(
-                $"[GhostTransfer] id:{entry.noteId}, " +
-                $"from:{entry.initialX:F2}, to:{transferJudgeLineX:F2}, " +
-                $"remain:{entry.judgeTime - now:F3}s, " +
-                $"travel:{travelTime:F3}s, " +
-                $"lateBy:{System.Math.Max(0.0, now - departureTime):F3}s",
-                this);
-        }
     }
 
     /// <summary>
