@@ -798,7 +798,7 @@ public class GameManager : MonoBehaviour
         int maxPlayable = (setting?.notesPerTurn ?? 8) - 1;
         noteCount = Mathf.Min(noteCount, maxPlayable);
         var activeEvent = surpriseEventManager?.ActiveEvent;
-        if (isSinglePlayer && activeEvent != null &&
+        if (activeEvent != null &&
             activeEvent.eventId == SurpriseEventId.EVT_ATK_01_IncompleteTransmission &&
             activeEvent.targetPlayerId == attackerPlayerId)
         {
