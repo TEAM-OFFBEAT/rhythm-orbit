@@ -1486,6 +1486,7 @@ public class GameManager : MonoBehaviour
         int beatsPerLine = isThreeFour ? 3 : 4;
         introDialogueController?.SetBeatsPerLine(beatsPerLine);
         introDialogueController?.SetThreeFourMode(isThreeFour);
+        introDialogueController?.SetSinglePlayerMode(isSinglePlayer);
 
         if (scheduleBgm)
         {

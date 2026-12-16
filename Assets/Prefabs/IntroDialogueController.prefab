@@ -96,8 +96,8 @@ MonoBehaviour:
     highlightP1Panel: 1
     highlightP2Panel: 0
   - dialogue:
-      text: "\uC9C0\uAD6C\uC778 <b><color=#FF66BF>OBIT</color></b>\uC774 \uC678\uACC4
-        \uC885\uC871 <b><color=#59FF73>RYMO</color></b>\uC758 \uC624\uBB18\uD55C
+      text: "\uC9C0\uAD6C\uC778 OBIT\uC774 \uC678\uACC4
+        \uC885\uC871 RYMO\uC758 \uC624\uBB18\uD55C
         \uC2E0\uD638\uB97C \uCE90\uCE58\uD588\uAC70\uB4E0\uC694!"
       rymoPortrait: {fileID: 0}
       highlightStars: 0
@@ -113,7 +113,7 @@ MonoBehaviour:
     highlightP1Panel: 0
     highlightP2Panel: 0
   - dialogue:
-      text: "\uBA3C\uC800 \uBE44\uD2B8\uB97C \uBCF4\uB0B4\uB294 <b><color=#FF66BF>OBIT</color></b>,
+      text: "\uBA3C\uC800 \uBE44\uD2B8\uB97C \uBCF4\uB0B4\uB294 OBIT,
         \uC774\uC81C \uC6B0\uC8FC\uB85C\uBD80\uD130 \uC2E0\uD638\uAC00 \uB418\uB3CC\uC544\uC624\uACA0\uC8E0?"
       rymoPortrait: {fileID: 0}
       highlightStars: 0
@@ -208,8 +208,7 @@ MonoBehaviour:
     highlightP1Panel: 0
     highlightP2Panel: 0
   - dialogue:
-      text: "<b><color=#FFBE00>HAMO</color></b>\uB294 \uC870\uAE08 \uB2E4\uB978 \uC138
-        \uBC15\uC790\uC758 \uB9AC\uB4EC\uC73C\uB85C \uC18C\uD1B5\uD569\uB2C8\uB2E4."
+      text: "HAMO\uB294 \uC870\uAE08 \uB2E4\uB978 <b>\uC138 \uBC15\uC790</b>\uC758 \uB9AC\uB4EC\uC73C\uB85C \uC18C\uD1B5\uD569\uB2C8\uB2E4."
       rymoPortrait: {fileID: 0}
       highlightStars: 0
       highlightAttackJudgeLine: 0
@@ -224,8 +223,190 @@ MonoBehaviour:
     highlightP1Panel: 0
     highlightP2Panel: 0
   - dialogue:
-      text: "\uC0C8\uB85C\uC6B4 <b>3/4 \uAD50\uC2E0</b>\uC744 \uC774\uC5B4\uAC00
+      text: "\uC0C8\uB85C\uC6B4 3/4 \uAD50\uC2E0\uC744 \uC774\uC5B4\uAC00
         \uBCF4\uC138\uC694!"
+      rymoPortrait: {fileID: 0}
+      highlightStars: 0
+      highlightAttackJudgeLine: 0
+      highlightDefenseJudgeLine: 0
+      highlightHighBit: 0
+      highlightLowBit: 0
+      playHighThenLowDemo: 0
+      playAttackTurnDemo: 0
+      playDefenseTurnDemo: 0
+      lockManualAdvanceUntilVisualCueFinished: 0
+      manualAdvanceUnlockDelayBeats: 1
+    highlightP1Panel: 0
+    highlightP2Panel: 0
+  singleIntroLines:
+  - dialogue:
+      text: "싱글 모드에 오신 것을 환영합니다!"
+      rymoPortrait: {fileID: 0}
+      highlightStars: 0
+      highlightAttackJudgeLine: 0
+      highlightDefenseJudgeLine: 0
+      highlightHighBit: 0
+      highlightLowBit: 0
+      playHighThenLowDemo: 0
+      playAttackTurnDemo: 0
+      playDefenseTurnDemo: 0
+      lockManualAdvanceUntilVisualCueFinished: 0
+      manualAdvanceUnlockDelayBeats: 1
+    highlightP1Panel: 0
+    highlightP2Panel: 0
+  - dialogue:
+      text: "네 박자 소통 방식을 가진 <b><color=#59FF73>RYMO</color></b>와 교신합니다."
+      rymoPortrait: {fileID: 0}
+      highlightStars: 0
+      highlightAttackJudgeLine: 0
+      highlightDefenseJudgeLine: 0
+      highlightHighBit: 0
+      highlightLowBit: 0
+      playHighThenLowDemo: 0
+      playAttackTurnDemo: 0
+      playDefenseTurnDemo: 0
+      lockManualAdvanceUntilVisualCueFinished: 0
+      manualAdvanceUnlockDelayBeats: 1
+    highlightP1Panel: 0
+    highlightP2Panel: 1
+  - dialogue:
+      text: "여러분은 <b><color=#FF66BF>OBIT</color></b>이 되어 <b>공격 턴</b>부터 시작합니다."
+      rymoPortrait: {fileID: 0}
+      highlightStars: 0
+      highlightAttackJudgeLine: 0
+      highlightDefenseJudgeLine: 0
+      highlightHighBit: 0
+      highlightLowBit: 0
+      playHighThenLowDemo: 0
+      playAttackTurnDemo: 0
+      playDefenseTurnDemo: 0
+      lockManualAdvanceUntilVisualCueFinished: 0
+      manualAdvanceUnlockDelayBeats: 1
+    highlightP1Panel: 1
+    highlightP2Panel: 0
+  - dialogue:
+      text: "RYMO는 항상 <b>퍼펙트</b> 판정을 받습니다."
+      rymoPortrait: {fileID: 0}
+      highlightStars: 0
+      highlightAttackJudgeLine: 0
+      highlightDefenseJudgeLine: 0
+      highlightHighBit: 0
+      highlightLowBit: 0
+      playHighThenLowDemo: 0
+      playAttackTurnDemo: 0
+      playDefenseTurnDemo: 0
+      lockManualAdvanceUntilVisualCueFinished: 0
+      manualAdvanceUnlockDelayBeats: 1
+    highlightP1Panel: 0
+    highlightP2Panel: 0
+  - dialogue:
+      text: "따라서 해피엔딩은 오로지 여러분의 능력에 달렸죠!"
+      rymoPortrait: {fileID: 0}
+      highlightStars: 0
+      highlightAttackJudgeLine: 0
+      highlightDefenseJudgeLine: 0
+      highlightHighBit: 0
+      highlightLowBit: 0
+      playHighThenLowDemo: 0
+      playAttackTurnDemo: 0
+      playDefenseTurnDemo: 0
+      lockManualAdvanceUntilVisualCueFinished: 0
+      manualAdvanceUnlockDelayBeats: 1
+    highlightP1Panel: 0
+    highlightP2Panel: 0
+  - dialogue:
+      text: "교신 중에는 다양한 <b>기습 이벤트</b>도 발생합니다."
+      rymoPortrait: {fileID: 0}
+      highlightStars: 0
+      highlightAttackJudgeLine: 0
+      highlightDefenseJudgeLine: 0
+      highlightHighBit: 0
+      highlightLowBit: 0
+      playHighThenLowDemo: 0
+      playAttackTurnDemo: 0
+      playDefenseTurnDemo: 0
+      lockManualAdvanceUntilVisualCueFinished: 0
+      manualAdvanceUnlockDelayBeats: 1
+    highlightP1Panel: 0
+    highlightP2Panel: 0
+  - dialogue:
+      text: "멀티 모드와 동일하게 BPM도 총 2번 증가합니다."
+      rymoPortrait: {fileID: 0}
+      highlightStars: 0
+      highlightAttackJudgeLine: 0
+      highlightDefenseJudgeLine: 0
+      highlightHighBit: 0
+      highlightLowBit: 0
+      playHighThenLowDemo: 0
+      playAttackTurnDemo: 0
+      playDefenseTurnDemo: 0
+      lockManualAdvanceUntilVisualCueFinished: 0
+      manualAdvanceUnlockDelayBeats: 1
+    highlightP1Panel: 0
+    highlightP2Panel: 0
+  - dialogue:
+      text: "마지막 라운드까지 교신을 이어가 보세요!"
+      rymoPortrait: {fileID: 0}
+      highlightStars: 0
+      highlightAttackJudgeLine: 0
+      highlightDefenseJudgeLine: 0
+      highlightHighBit: 0
+      highlightLowBit: 0
+      playHighThenLowDemo: 0
+      playAttackTurnDemo: 0
+      playDefenseTurnDemo: 0
+      lockManualAdvanceUntilVisualCueFinished: 0
+      manualAdvanceUnlockDelayBeats: 1
+    highlightP1Panel: 0
+    highlightP2Panel: 0
+  singleIntroLines34:
+  - dialogue:
+      text: "세 박자의 소통 방식을 가지는 <b><color=#FFBE00>HAMO</color></b>!"
+      rymoPortrait: {fileID: 0}
+      highlightStars: 0
+      highlightAttackJudgeLine: 0
+      highlightDefenseJudgeLine: 0
+      highlightHighBit: 0
+      highlightLowBit: 0
+      playHighThenLowDemo: 0
+      playAttackTurnDemo: 0
+      playDefenseTurnDemo: 0
+      lockManualAdvanceUntilVisualCueFinished: 0
+      manualAdvanceUnlockDelayBeats: 1
+    highlightP1Panel: 0
+    highlightP2Panel: 0
+  - dialogue:
+      text: "HAMO는 항상 <b>퍼펙트</b> 판정을 받습니다!"
+      rymoPortrait: {fileID: 0}
+      highlightStars: 0
+      highlightAttackJudgeLine: 0
+      highlightDefenseJudgeLine: 0
+      highlightHighBit: 0
+      highlightLowBit: 0
+      playHighThenLowDemo: 0
+      playAttackTurnDemo: 0
+      playDefenseTurnDemo: 0
+      lockManualAdvanceUntilVisualCueFinished: 0
+      manualAdvanceUnlockDelayBeats: 1
+    highlightP1Panel: 0
+    highlightP2Panel: 0
+  - dialogue:
+      text: "<b>기습 이벤트</b>와 빨라지는 <b>BPM</b>을 즐겨봅시다!"
+      rymoPortrait: {fileID: 0}
+      highlightStars: 0
+      highlightAttackJudgeLine: 0
+      highlightDefenseJudgeLine: 0
+      highlightHighBit: 0
+      highlightLowBit: 0
+      playHighThenLowDemo: 0
+      playAttackTurnDemo: 0
+      playDefenseTurnDemo: 0
+      lockManualAdvanceUntilVisualCueFinished: 0
+      manualAdvanceUnlockDelayBeats: 1
+    highlightP1Panel: 0
+    highlightP2Panel: 0
+  - dialogue:
+      text: "OBIT이 되어 첫 <b>공격</b>을 시작합니다!"
       rymoPortrait: {fileID: 0}
       highlightStars: 0
       highlightAttackJudgeLine: 0

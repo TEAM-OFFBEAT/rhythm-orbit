@@ -14,7 +14,12 @@ public class IntroDialogueController : MonoBehaviour
     [SerializeField] private IntroGuideLineData[] introLines;
     [Header("Dialogue - 3/4")]
     [SerializeField] private IntroGuideLineData[] introLines34;
+    [Header("Single Player Dialogue - 4/4")]
+    [SerializeField] private IntroGuideLineData[] singleIntroLines;
+    [Header("Single Player Dialogue - 3/4")]
+    [SerializeField] private IntroGuideLineData[] singleIntroLines34;
     [SerializeField, Min(1)] private int beatsPerLine = 4;
+    private bool useSinglePlayerLines;
     private bool useThreeFourLines;
 
     [Header("HUD Panel Glow")]
@@ -91,10 +96,21 @@ public class IntroDialogueController : MonoBehaviour
         localPlayerId = id;
     }
 
+    public void SetSinglePlayerMode(bool isSinglePlayer)
+    {
+        useSinglePlayerLines = isSinglePlayer;
+    }
     private IEnumerator RunIntro(double startDspTime)
     {
         IntroGuideLineData[] activeLines = useThreeFourLines && introLines34?.Length > 0
             ? introLines34 : introLines;
+
+        if (useSinglePlayerLines)
+        {
+            IntroGuideLineData[] singleLines = useThreeFourLines ? singleIntroLines34 : singleIntroLines;
+            if (singleLines != null && singleLines.Length > 0)
+                activeLines = singleLines;
+        }
 
         if (dialoguePlayer == null || activeLines == null || activeLines.Length == 0)
             yield break;
