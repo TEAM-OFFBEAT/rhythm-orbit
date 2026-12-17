@@ -1331,10 +1331,6 @@ public class GameManager : MonoBehaviour
             ? GameResultType.P2Win
             : GameResultType.P1Win;
 
-        SfxId resultSfx = defeatedPlayerId != myLocalPlayerId
-            ? SfxId.GameWin
-            : SfxId.GameLose;
-
         PrepareGameEndPresentation(resultType);
 
         if (shouldSendNetworkPacket && NetworkManager.Instance != null)
@@ -1345,7 +1341,7 @@ public class GameManager : MonoBehaviour
         }
 
         gameEndCoroutine =
-            StartCoroutine(PlayGameEndPresentation(resultSfx));
+            StartCoroutine(PlayGameEndPresentation());
 
         Debug.Log(
             $"Game End / P{defeatedPlayerId} sanity depleted. " +
@@ -1374,7 +1370,7 @@ public class GameManager : MonoBehaviour
         }
 
         gameEndCoroutine = StartCoroutine(
-            PlayGameEndPresentation(SfxId.HappyEnding));
+            PlayGameEndPresentation());
 
         Debug.Log("Game End / Communication Success.");
     }
@@ -2058,7 +2054,7 @@ public class GameManager : MonoBehaviour
         }
     }
 
-    private IEnumerator PlayGameEndPresentation(SfxId resultSfx)
+    private IEnumerator PlayGameEndPresentation()
     {
         // 1. 카메라 중앙 이동.
         gameCamera?.SetCenterView();
@@ -2125,8 +2121,6 @@ public class GameManager : MonoBehaviour
             resultCanvasGroup.interactable = true;
             resultCanvasGroup.blocksRaycasts = true;
         }
-
-        SoundManager.Instance?.PlaySfx(resultSfx);
 
         isGameEndPresentationPlaying = false;
         gameEndCoroutine = null;

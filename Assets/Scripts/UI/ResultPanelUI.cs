@@ -114,6 +114,7 @@ public class ResultPanelUI : MonoBehaviour
 
         // 2. init 재생
         string initAnim = GetInitAnimName(resultType, isThreeFour);
+        SoundManager.Instance?.PlaySfx(GetResultSfx(resultType));
         endingPanelPlayer?.Play(initAnim, false);
         yield return new WaitForSeconds(GetAnimDuration(initAnim));
 
@@ -138,6 +139,16 @@ public class ResultPanelUI : MonoBehaviour
             case GameResultType.P1Win: return isThreeFour ? "init_p1_hamo" : "init_p1_rymo";
             case GameResultType.P2Win: return "init_p2";
             default:                   return "init_success";
+        }
+    }
+
+    private SfxId GetResultSfx(GameResultType resultType)
+    {
+        switch (resultType)
+        {
+            case GameResultType.P1Win: return SfxId.GameWin;
+            case GameResultType.P2Win: return SfxId.GameLose;
+            default:                   return SfxId.HappyEnding;
         }
     }
 
