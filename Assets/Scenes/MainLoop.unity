@@ -2387,10 +2387,6 @@ PrefabInstance:
     m_TransformParent: {fileID: 0}
     m_Modifications:
     - target: {fileID: 96396667480907577, guid: ae8ec18cbc468494d9dc6d5916bdc7e3, type: 3}
-      propertyPath: attackTurn
-      value: 
-      objectReference: {fileID: 511781046}
-    - target: {fileID: 96396667480907577, guid: ae8ec18cbc468494d9dc6d5916bdc7e3, type: 3}
       propertyPath: defenseTurn
       value: 
       objectReference: {fileID: 1859392733}
@@ -2398,29 +2394,9 @@ PrefabInstance:
       propertyPath: sanitySystem
       value: 
       objectReference: {fileID: 918494131}
-    - target: {fileID: 96396667480907577, guid: ae8ec18cbc468494d9dc6d5916bdc7e3, type: 3}
-      propertyPath: attackTurnRenderer
-      value: 
-      objectReference: {fileID: 4572499397756924744}
     - target: {fileID: 1063807245556227319, guid: ae8ec18cbc468494d9dc6d5916bdc7e3, type: 3}
       propertyPath: m_Name
       value: SurpriseEventManager
-      objectReference: {fileID: 0}
-    - target: {fileID: 3880634021817634473, guid: ae8ec18cbc468494d9dc6d5916bdc7e3, type: 3}
-      propertyPath: topPanel
-      value: 
-      objectReference: {fileID: 0}
-    - target: {fileID: 3880634021817634473, guid: ae8ec18cbc468494d9dc6d5916bdc7e3, type: 3}
-      propertyPath: leftPanel
-      value: 
-      objectReference: {fileID: 0}
-    - target: {fileID: 3880634021817634473, guid: ae8ec18cbc468494d9dc6d5916bdc7e3, type: 3}
-      propertyPath: rightPanel
-      value: 
-      objectReference: {fileID: 0}
-    - target: {fileID: 3880634021817634473, guid: ae8ec18cbc468494d9dc6d5916bdc7e3, type: 3}
-      propertyPath: bottomPanel
-      value: 
       objectReference: {fileID: 0}
     - target: {fileID: 3880634021817634473, guid: ae8ec18cbc468494d9dc6d5916bdc7e3, type: 3}
       propertyPath: defenseTurn
@@ -2430,10 +2406,6 @@ PrefabInstance:
       propertyPath: blackoutRoot
       value: 
       objectReference: {fileID: 1471236356}
-    - target: {fileID: 3880634021817634473, guid: ae8ec18cbc468494d9dc6d5916bdc7e3, type: 3}
-      propertyPath: blackoutAlpha
-      value: 1
-      objectReference: {fileID: 0}
     - target: {fileID: 3880634021817634473, guid: ae8ec18cbc468494d9dc6d5916bdc7e3, type: 3}
       propertyPath: vignetteImage
       value: 
@@ -2487,76 +2459,19 @@ PrefabInstance:
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 7011012030487207089, guid: ae8ec18cbc468494d9dc6d5916bdc7e3, type: 3}
-      propertyPath: eventToastRoot
-      value: 
-      objectReference: {fileID: 0}
-    - target: {fileID: 7011012030487207089, guid: ae8ec18cbc468494d9dc6d5916bdc7e3, type: 3}
       propertyPath: notificationText
       value: 
       objectReference: {fileID: 1569432753}
     - target: {fileID: 7011012030487207089, guid: ae8ec18cbc468494d9dc6d5916bdc7e3, type: 3}
-      propertyPath: forceEventForTest
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 7011012030487207089, guid: ae8ec18cbc468494d9dc6d5916bdc7e3, type: 3}
       propertyPath: notificationPanel
       value: 
       objectReference: {fileID: 1569432754}
-    - target: {fileID: 7011012030487207089, guid: ae8ec18cbc468494d9dc6d5916bdc7e3, type: 3}
-      propertyPath: eventStateDebugText
-      value: 
-      objectReference: {fileID: 0}
-    - target: {fileID: 7011012030487207089, guid: ae8ec18cbc468494d9dc6d5916bdc7e3, type: 3}
-      propertyPath: eventDefinitions.Array.data[0].enabled
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 7011012030487207089, guid: ae8ec18cbc468494d9dc6d5916bdc7e3, type: 3}
-      propertyPath: eventDefinitions.Array.data[1].enabled
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 7011012030487207089, guid: ae8ec18cbc468494d9dc6d5916bdc7e3, type: 3}
-      propertyPath: eventDefinitions.Array.data[2].enabled
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 7011012030487207089, guid: ae8ec18cbc468494d9dc6d5916bdc7e3, type: 3}
-      propertyPath: eventDefinitions.Array.data[3].enabled
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 7011012030487207089, guid: ae8ec18cbc468494d9dc6d5916bdc7e3, type: 3}
-      propertyPath: eventDefinitions.Array.data[0].entryMessage
-      value: "\uC2E0\uD638\uAC00 \uB04A\uAE30\uACE0 \uC788\uC5B4!"
-      objectReference: {fileID: 0}
-    - target: {fileID: 7011012030487207089, guid: ae8ec18cbc468494d9dc6d5916bdc7e3, type: 3}
-      propertyPath: eventDefinitions.Array.data[1].entryMessage
-      value: "\uC2DC\uC57C\uAC00 \uD750\uB824\uC9C0\uB294 \uAC83 \uAC19\uC544..."
-      objectReference: {fileID: 0}
-    - target: {fileID: 7011012030487207089, guid: ae8ec18cbc468494d9dc6d5916bdc7e3, type: 3}
-      propertyPath: eventDefinitions.Array.data[2].entryMessage
-      value: "\uC720\uB839 \uC2E0\uD638\uB97C \uC870\uC2EC\uD574!"
-      objectReference: {fileID: 0}
-    - target: {fileID: 7011012030487207089, guid: ae8ec18cbc468494d9dc6d5916bdc7e3, type: 3}
-      propertyPath: eventDefinitions.Array.data[3].entryMessage
-      value: "\uADC0\uB97C \uAE30\uC6B8\uC5EC\uBD10!"
-      objectReference: {fileID: 0}
-    - target: {fileID: 7063067070408806910, guid: ae8ec18cbc468494d9dc6d5916bdc7e3, type: 3}
-      propertyPath: m_LocalScale.x
-      value: 2
-      objectReference: {fileID: 0}
-    - target: {fileID: 7063067070408806910, guid: ae8ec18cbc468494d9dc6d5916bdc7e3, type: 3}
-      propertyPath: m_LocalScale.y
-      value: 2
-      objectReference: {fileID: 0}
-    - target: {fileID: 7063067070408806910, guid: ae8ec18cbc468494d9dc6d5916bdc7e3, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: 0
-      objectReference: {fileID: 0}
     - target: {fileID: 9120803586900427839, guid: ae8ec18cbc468494d9dc6d5916bdc7e3, type: 3}
       propertyPath: pulseOverlay
       value: 
       objectReference: {fileID: 2145092064}
     m_RemovedComponents: []
-    m_RemovedGameObjects:
-    - {fileID: 675205781083349887, guid: ae8ec18cbc468494d9dc6d5916bdc7e3, type: 3}
+    m_RemovedGameObjects: []
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: ae8ec18cbc468494d9dc6d5916bdc7e3, type: 3}
