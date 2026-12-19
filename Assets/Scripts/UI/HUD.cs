@@ -181,10 +181,6 @@ public class HUD : MonoBehaviour
         int filledCount = Mathf.Min(actualCount, targetCount);
         starsRenderer.SetProgress(filledCount, actualCount);
 
-        if (actualCount > targetCount)
-            comboUI?.Reset();
-        else
-            comboUI?.SetCombo(actualCount);
     }
 
     /// <summary>
@@ -356,20 +352,35 @@ public class HUD : MonoBehaviour
     public void ClearAttackProgress()
     {
         starsRenderer?.Clear();
-        comboUI?.Reset();
     }
 
-    /// <summary>현재 콤보를 1 증가시킨다. 방어 턴 성공 판정 시 GameManager가 호출한다.</summary>
-    public void IncrementCombo()
+    /// <summary>
+    /// ScoreSystem.OnComboChanged 이벤트를 받아 중앙 ComboUI를 갱신한다.
+    /// </summary>
+    public void SetCombo(int combo) => comboUI?.SetCombo(combo);
+
+    /// <summary>
+    /// P1·P2 점수를 각 슬롯에 반영한다.
+    /// </summary>
+    public void UpdateScores(int p1, int p2)
     {
-        comboUI?.Increment();
+        p1Slot?.SetScore(p1);
+        p2Slot?.SetScore(p2);
     }
 
-    /// <summary>콤보를 초기화한다. 방어 MISS 또는 방어 턴 시작 시 GameManager가 호출한다.</summary>
-    public void ResetCombo()
+    /// <summary>
+    /// P1·P2 개인 누적 콤보를 각 슬롯에 반영한다.
+    /// </summary>
+    public void UpdatePersonalCombos(int p1, int p2)
     {
-        comboUI?.Reset();
+        p1Slot?.SetPersonalCombo(p1);
+        p2Slot?.SetPersonalCombo(p2);
     }
+
+    /// <summary>
+    /// P2 슬롯의 점수·콤보 표시 여부를 설정한다. 싱글플레이어에서 false를 전달한다.
+    /// </summary>
+    public void SetP2StatsVisible(bool visible) => p2Slot?.SetStatsVisible(visible);
 
     /// <summary>
     /// P1/P2 랜덤 메시지 말풍선 표시 여부를 설정한다.

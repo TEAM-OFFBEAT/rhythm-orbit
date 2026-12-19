@@ -2,35 +2,53 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// 현재 턴의 연속 비트 성공 횟수를 숫자 스프라이트로 표시한다.
-/// 초기화 상태(combo=0)에서는 numberImage를 비활성화한다.
+/// 누적 콤보를 자릿수별 숫자 스프라이트로 표시한다.
+/// 0 이하면 모든 자릿수 이미지를 비활성화한다. 999 초과는 999로 클램프한다.
 /// </summary>
 public class ComboUI : MonoBehaviour
 {
-    [SerializeField] private Image numberImage;
+    [Header("Digit Images")]
+    [SerializeField] private Image onesDigitImage;
+    [SerializeField] private Image tensDigitImage;
+    [SerializeField] private Image hundredsDigitImage;
 
-    /// <summary>1콤보=인덱스0, 7콤보=인덱스6. 총 7개.</summary>
-    [SerializeField] private Sprite[] numberSprites;
-
-    private int currentCombo;
+    [Header("Digit Sprites (index 0–9)")]
+    [SerializeField] private Sprite[] digitSprites;
 
     /// <summary>
-    /// 콤보를 지정한 값으로 설정한다. 0 이하면 numberImage를 비활성화한다.
+    /// 콤보를 지정한 값으로 설정한다. 0 이하면 모든 자릿수를 비활성화한다.
     /// </summary>
     public void SetCombo(int count)
     {
-        currentCombo = Mathf.Max(0, count);
-        if (numberImage == null) return;
+        int v = Mathf.Clamp(count, 0, 999);
 
-        bool valid = currentCombo > 0 && numberSprites != null && currentCombo <= numberSprites.Length;
-        numberImage.enabled = valid;
-        if (valid)
-            numberImage.sprite = numberSprites[currentCombo - 1];
+        if (v <= 0)
+        {
+            SetDigit(onesDigitImage, -1);
+            SetDigit(tensDigitImage, -1);
+            SetDigit(hundredsDigitImage, -1);
+            return;
+        }
+
+        SetDigit(hundredsDigitImage, v >= 100 ? v / 100 : -1);
+        SetDigit(tensDigitImage,     v >= 10  ? (v % 100) / 10 : -1);
+        SetDigit(onesDigitImage,     v % 10);
     }
 
-    /// <summary>현재 콤보를 1 증가시킨다.</summary>
-    public void Increment() => SetCombo(currentCombo + 1);
-
-    /// <summary>콤보를 초기화한다. numberImage를 비활성화한다.</summary>
+    /// <summary>콤보를 초기화한다. 모든 자릿수 이미지를 비활성화한다.</summary>
     public void Reset() => SetCombo(0);
+
+    private void SetDigit(Image img, int digit)
+    {
+        if (img == null) return;
+        if (digit < 0)
+        {
+            img.enabled = false;
+            img.sprite = null;
+            return;
+        }
+        img.enabled = true;
+        if (digitSprites != null && digitSprites.Length > digit)
+            img.sprite = digitSprites[digit];
+    }
 }

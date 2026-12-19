@@ -40,6 +40,11 @@ public class ScoreSystem : MonoBehaviour
     public event Action<int, int> OnScoreChanged;
 
     /// <summary>
+    /// P1·P2 개인 콤보 갱신용. HUDPlayerSlotUI 콤보 레이블에 표시한다.
+    /// </summary>
+    public event Action<int, int> OnPersonalComboChanged;
+
+    /// <summary>
     /// Finalize 완료 시 발행. ResultPanelUI가 수신한다. 첫 번째 호출에서만 발행된다.
     /// </summary>
     public event Action<MatchResult> OnFinalized;
@@ -210,6 +215,7 @@ public class ScoreSystem : MonoBehaviour
     {
         int hudCombo = isSinglePlayer ? P1Stats.PersonalCombo : SharedCombo;
         OnComboChanged?.Invoke(hudCombo);
+        OnPersonalComboChanged?.Invoke(P1Stats.PersonalCombo, P2Stats.PersonalCombo);
     }
 
     private void FireScoreChanged()

@@ -111,6 +111,13 @@ public class AttackTurn : MonoBehaviour
     /// </summary>
     public event System.Action OnAttackBadTimingInput;
 
+    /// <summary>
+    /// 로컬 플레이어의 공격 입력 1회 점수 판정이 확정됐을 때 발행한다.
+    /// timingSuccess=false면 박자 이탈/구간 밖. withinTarget=false면 목표 초과.
+    /// GameManager가 구독해 ScoreSystem.RecordAttackInput()을 호출한다.
+    /// </summary>
+    public event System.Action<bool, bool> OnAttackInputJudged;
+
     // ─── EVT_ATK_01 더블탭 모드 ───
     [SerializeField, Range(0.05f, 1f)] private float halfNoteTimeoutSeconds = 0.3f;
 
@@ -346,6 +353,7 @@ public class AttackTurn : MonoBehaviour
         if (relativeTime < 0.0 || relativeTime > attackDuration)
         {
             OnAttackBadTimingInput?.Invoke();
+            OnAttackInputJudged?.Invoke(false, false);
             OnAttackInputResolved?.Invoke(noteType, false);
             return;
         }
@@ -372,11 +380,11 @@ public class AttackTurn : MonoBehaviour
         }
 
         // 목표 개수를 초과한 입력은 패널티 카운트에 기록하지만, 노트 자체는 생성한다.
-        if (createdNotes.Count >= targetTapCount)
-        {
+        bool isWithinTarget = createdNotes.Count < targetTapCount;
+        if (!isWithinTarget)
             extraNoteCount++;
-        }
 
+        OnAttackInputJudged?.Invoke(isTimingSuccess, isWithinTarget);
         CreateAttackNote(snappedRelativeTime, noteType, isInputSuccessForSfx: true);
     }
 
