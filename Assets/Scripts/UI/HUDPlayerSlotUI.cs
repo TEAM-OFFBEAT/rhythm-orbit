@@ -1,6 +1,7 @@
 using System.Collections;
 using UnityEngine;
 using UnityEngine.UI;
+using TMPro;
 
 /// <summary>
 /// 플레이어 한 명의 HUD 슬롯을 표시하는 UI 컴포넌트.
@@ -54,6 +55,10 @@ public class HUDPlayerSlotUI : MonoBehaviour
     [SerializeField] private Color pulseColorMax = Color.white;
     [SerializeField] private float pulseSpeed = 2f;
     private Coroutine pulseCoroutine;
+
+    [Header("Score & Combo")]
+    [SerializeField] private TMP_Text scoreLabel;
+    [SerializeField] private TMP_Text comboLabel;
 
     [Header("Player Label")]
     [SerializeField] private Image playerLabelImage;
@@ -155,6 +160,33 @@ public class HUDPlayerSlotUI : MonoBehaviour
         SetPortrait(communicationSuccess
             ? GetPortrait(successPortrait, successPortrait34)
             : GetPortrait(failPortrait, failPortrait34));
+    }
+
+    /// <summary>
+    /// 플레이어 점수를 갱신한다.
+    /// </summary>
+    public void SetScore(int score)
+    {
+        if (scoreLabel != null) scoreLabel.text = score.ToString();
+    }
+
+    /// <summary>
+    /// 플레이어 개인 누적 콤보를 갱신한다. 0이면 콤보 레이블을 숨긴다.
+    /// </summary>
+    public void SetPersonalCombo(int combo)
+    {
+        if (comboLabel == null) return;
+        comboLabel.enabled = combo > 0;
+        if (combo > 0) comboLabel.text = combo.ToString();
+    }
+
+    /// <summary>
+    /// 점수·콤보 텍스트 표시 여부를 설정한다. 싱글에서 P2(봇) 슬롯에 false를 전달한다.
+    /// </summary>
+    public void SetStatsVisible(bool visible)
+    {
+        if (scoreLabel != null) scoreLabel.enabled = visible;
+        if (!visible && comboLabel != null) comboLabel.enabled = false;
     }
 
     /// <summary>

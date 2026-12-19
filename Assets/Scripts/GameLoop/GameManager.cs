@@ -53,6 +53,9 @@ public class GameManager : MonoBehaviour
     [Header("Sanity System")]
     [SerializeField] private SanitySystem sanitySystem;
 
+    [Header("Score System")]
+    [SerializeField] private ScoreSystem scoreSystem;
+
     [Header("Surprise Event")]
     [SerializeField] private SurpriseEventManager surpriseEventManager;
 
@@ -289,9 +292,17 @@ public class GameManager : MonoBehaviour
         attackTurn.OnAttackProgressChanged += HandleAttackProgressChanged;
         attackTurn.OnAttackInputResolved += HandleHitResolved;
         attackTurn.OnAttackBadTimingInput += HandleAttackBadTimingInput;
+        attackTurn.OnAttackInputJudged += HandleAttackInputJudged;
 
         defenseTurn.OnDefenseEnded += HandleDefenseEnded;
         defenseTurn.OnJudgment += HandleJudgment;
+
+        if (scoreSystem != null)
+        {
+            scoreSystem.OnComboChanged += HandleComboChanged;
+            scoreSystem.OnScoreChanged += HandleScoreChanged;
+            scoreSystem.OnPersonalComboChanged += HandlePersonalComboChanged;
+        }
         defenseTurn.OnDefenseInputResolved += HandleHitResolved;
 
         var net = NetworkManager.Instance;
@@ -329,6 +340,14 @@ public class GameManager : MonoBehaviour
             attackTurn.OnAttackProgressChanged -= HandleAttackProgressChanged;
             attackTurn.OnAttackInputResolved -= HandleHitResolved;
             attackTurn.OnAttackBadTimingInput -= HandleAttackBadTimingInput;
+            attackTurn.OnAttackInputJudged -= HandleAttackInputJudged;
+        }
+
+        if (scoreSystem != null)
+        {
+            scoreSystem.OnComboChanged -= HandleComboChanged;
+            scoreSystem.OnScoreChanged -= HandleScoreChanged;
+            scoreSystem.OnPersonalComboChanged -= HandlePersonalComboChanged;
         }
 
         if (defenseTurn != null)
@@ -492,6 +511,8 @@ public class GameManager : MonoBehaviour
         resultPanelUI?.HideAll();
         sanitySystem?.SetSinglePlayerMode(isSinglePlayer);
         sanitySystem?.ResetSanity();
+        scoreSystem?.ResetForNewMatch(isSinglePlayer);
+        hud?.SetP2StatsVisible(!isSinglePlayer);
         hud?.ClearAttackProgress();
         hud?.ClearJudgments();
         p1DefenseJudgmentLabel?.ClearJudgment();
@@ -854,7 +875,6 @@ public class GameManager : MonoBehaviour
                 if (result == Judgment.SKIPPED) currentJudgmentIndex++;
         defendingMessage = currentAttackMessage;
         currentDefenderPlayerId = GetDefenderPlayerId();
-        hud?.ResetCombo();
 
         AttackSide attackerSide = GetAttackSide(attackerPlayerId);
         hud?.SetTurnOwner(GetDefenderPlayerId());
@@ -1026,6 +1046,9 @@ public class GameManager : MonoBehaviour
         sanitySystem?.ApplyAttackResult(attackerPlayerId, attackResult);
         lastLocalAttackResult = attackResult;
 
+        if (attackerPlayerId == myLocalPlayerId && !IsAttackTurnSuccess(attackResult))
+            scoreSystem?.RecordAttackTurnMismatch(attackerPlayerId);
+
         // DSP 루프가 먼저 defense phase를 시작했고 이쪽이 늦게 실행된 경우 여기서 Begin() 호출
         if (NetworkManager.Instance == null && currentState == GameState.DEFENSE)
             BeginLocalDefense();
@@ -1074,14 +1097,11 @@ public class GameManager : MonoBehaviour
         GetDefenseLabel(GetDefenderPlayerId())?.ShowJudgment(judgment);
 
         if (judgment != Judgment.MISS)
-        {
             hud?.SetStarSuccess(defenseTurn.LastJudgedOriginalIndex);
-            hud?.IncrementCombo();
-        }
-        else
-        {
-            hud?.ResetCombo();
-        }
+
+        if (currentDefenderPlayerId == myLocalPlayerId)
+            scoreSystem?.RecordDefenseJudgment(currentDefenderPlayerId, judgment);
+
         currentJudgmentIndex++;
 
         if (judgment != Judgment.MISS) return;
@@ -1303,6 +1323,28 @@ public class GameManager : MonoBehaviour
         if (hud == null) return;
 
         hud.UpdateAttackProgress(actualCount, targetCount);
+    }
+
+    // ── ScoreSystem 이벤트 ────────────────────────────────────────────────────────
+
+    private void HandleAttackInputJudged(bool timingSuccess, bool withinTarget)
+    {
+        scoreSystem?.RecordAttackInput(attackerPlayerId, timingSuccess, withinTarget);
+    }
+
+    private void HandleComboChanged(int hudCombo)
+    {
+        hud?.SetCombo(hudCombo);
+    }
+
+    private void HandleScoreChanged(int p1, int p2)
+    {
+        hud?.UpdateScores(p1, p2);
+    }
+
+    private void HandlePersonalComboChanged(int p1Combo, int p2Combo)
+    {
+        hud?.UpdatePersonalCombos(p1Combo, p2Combo);
     }
 
     // ── SanitySystem 이벤트 ───────────────────────────────────────────────────────
@@ -2050,6 +2092,7 @@ public class GameManager : MonoBehaviour
 
             // 숨겨진 활성 상태로 두어 연출 중에도 네트워크 이벤트를 받는다.
             // 마지막에 Show를 다시 호출하면 재시작 요청 상태가 초기화된다.
+            scoreSystem?.Finalize(resultType);
             resultPanelUI.Show(resultType);
         }
     }
