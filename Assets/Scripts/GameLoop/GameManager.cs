@@ -897,6 +897,10 @@ public class GameManager : MonoBehaviour
             currentAttackSuccess = remoteAttackSuccess;
             PlayTurnResultSfx(remoteAttackSuccess);
 
+            // 방어 판정보다 먼저 공격자 콤보를 리셋해야 공동 콤보 순서가 맞는다.
+            if (!remoteAttackSuccess)
+                scoreSystem?.RecordAttackTurnMismatch(attackerPlayerId);
+
             remoteJudgmentBuffer.Clear();
 
             defenseTurn?.BeginTransfer(judgeLineX, attackStartX, attackEndX,
@@ -1159,6 +1163,7 @@ public class GameManager : MonoBehaviour
         if (currentTargetNoteCount > 0)
         {
             hud?.UpdateAttackProgress(currentReceivedNoteCount, currentTargetNoteCount);
+            scoreSystem?.RecordAttackInput(attackerPlayerId, true, currentReceivedNoteCount <= currentTargetNoteCount);
         }
 
         PlayHitResultSfx(packet.noteType, true);
@@ -1207,6 +1212,13 @@ public class GameManager : MonoBehaviour
             }, 0.7f, ghostOrder * 0.12f);
             return;
         }
+        // 유령 MISS(noteId -1): 시각 처리 없이 점수·콤보만 기록한다.
+        if (packet.noteId == -1)
+        {
+            scoreSystem?.RecordDefenseJudgment(currentDefenderPlayerId, judgment);
+            return;
+        }
+
         AttackSide attackerSide = GetAttackSide(attackerPlayerId);
 
         PlayHitResultSfxByNoteId(packet.noteId, judgment);
@@ -1215,6 +1227,8 @@ public class GameManager : MonoBehaviour
         while (remoteJudgmentBuffer.Count <= packet.noteId)
             remoteJudgmentBuffer.Add(Judgment.MISS);
         remoteJudgmentBuffer[packet.noteId] = judgment;
+
+        scoreSystem?.RecordDefenseJudgment(currentDefenderPlayerId, judgment);
 
         if (judgment == Judgment.MISS)
         {
@@ -1233,7 +1247,7 @@ public class GameManager : MonoBehaviour
         if (packet.wasHit)
         {
             attackTurnRenderer?.RemoveNote(packet.noteId); // 공격자 관찰 뷰에서 판정된 노트 제거
-        }  
+        }
         hud?.ShowJudgment(judgment, attackerSide);
         GetDefenseLabel(GetDefenderPlayerId())?.ShowJudgment(judgment);
 
