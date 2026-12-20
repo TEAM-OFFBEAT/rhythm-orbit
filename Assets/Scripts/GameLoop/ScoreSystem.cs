@@ -65,24 +65,20 @@ public class ScoreSystem : MonoBehaviour
 
     /// <summary>
     /// 공격 입력 1회 판정을 기록한다.
-    /// timingSuccess=false(박자 이탈/구간 밖)면 0점·콤보 리셋.
-    /// withinTarget=false(목표 초과)면 0점·콤보 변화 없음.
+    /// 노트가 생성되고(박자 보정 포함) 목표 수 이내면 공격 성공 점수와 콤보를 올린다.
+    /// 노트 미생성(공격 구간 밖)이나 목표 초과는 0점이며 콤보는 유지한다.
+    /// 공격 턴의 콤보 리셋은 RecordAttackTurnMismatch(목표 수 불일치)에서만 일어난다.
     /// </summary>
-    public void RecordAttackInput(int attackerId, bool timingSuccess, bool withinTarget)
+    public void RecordAttackInput(int attackerId, bool noteCreated, bool withinTarget)
     {
         if (IsFinalized || !CheckRules()) return;
         var stats = GetStats(attackerId);
 
-        if (!timingSuccess)
-        {
-            ResetCombos(stats);
-        }
-        else if (withinTarget)
+        if (noteCreated && withinTarget)
         {
             stats.BaseScore += rules.GetAttackScore();
             IncrementCombos(stats);
         }
-        // withinTarget=false (목표 초과): 0점, 콤보 변화 없음
 
         FireScoreChanged();
     }

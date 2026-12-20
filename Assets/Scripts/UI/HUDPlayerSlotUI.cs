@@ -185,8 +185,8 @@ public class HUDPlayerSlotUI : MonoBehaviour
     /// </summary>
     public void SetStatsVisible(bool visible)
     {
-        if (scoreLabel != null) scoreLabel.enabled = visible;
-        if (!visible && comboLabel != null) comboLabel.enabled = false;
+        if (scoreLabel != null) scoreLabel.gameObject.SetActive(visible);
+        if (comboLabel != null) comboLabel.gameObject.SetActive(visible);
     }
 
     /// <summary>

@@ -383,6 +383,14 @@ public class HUD : MonoBehaviour
     public void SetP2StatsVisible(bool visible) => p2Slot?.SetStatsVisible(visible);
 
     /// <summary>
+    /// 중앙 공동 콤보 UI 표시 여부를 설정한다. 싱글플레이어는 공동 콤보가 없으므로 false를 전달한다.
+    /// </summary>
+    public void SetComboVisible(bool visible)
+    {
+        if (comboUI != null) comboUI.gameObject.SetActive(visible);
+    }
+
+    /// <summary>
     /// P1/P2 랜덤 메시지 말풍선 표시 여부를 설정한다.
     /// visible=false일 때만 메시지를 기본값으로 초기화한다.
     /// visible=true일 때는 기존 해석 메시지를 지우지 않고 말풍선만 다시 켠다.
