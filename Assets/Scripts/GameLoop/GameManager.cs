@@ -2093,8 +2093,10 @@ public class GameManager : MonoBehaviour
 
             // 숨겨진 활성 상태로 두어 연출 중에도 네트워크 이벤트를 받는다.
             // 마지막에 Show를 다시 호출하면 재시작 요청 상태가 초기화된다.
-            scoreSystem?.Finalize(resultType);
-            resultPanelUI.Show(resultType);
+            MatchResult matchResult = scoreSystem != null
+                ? scoreSystem.Finalize(resultType)
+                : new MatchResult { ResultType = resultType, IsSinglePlayer = isSinglePlayer, P1Stats = new PlayerMatchStats(), P2Stats = new PlayerMatchStats() };
+            resultPanelUI.Show(matchResult);
         }
     }
 

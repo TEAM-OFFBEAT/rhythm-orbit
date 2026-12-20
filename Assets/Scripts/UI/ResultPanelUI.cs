@@ -35,6 +35,11 @@ public class ResultPanelUI : MonoBehaviour
     [SerializeField] private SpineUIPlayer successP2_44; // rymo_success (4/4)
     [SerializeField] private SpineUIPlayer successP2_34; // hamo_success (3/4)
 
+    [Header("Stats Views")]
+    [SerializeField] private ResultPlayerStatsView p1StatsView;
+    [SerializeField] private ResultPlayerStatsView p2StatsView;
+    [SerializeField] private ResultSharedComboView sharedComboView;
+
     [Header("Scene")]
     [SerializeField] private string lobbySceneName = "Lobby";
     [SerializeField] private string mainLoopSceneName = "MainLoop";
@@ -42,6 +47,7 @@ public class ResultPanelUI : MonoBehaviour
     private bool localReplayRequested;
     private bool remoteReplayRequested;
     private bool isOpponentDisconnected;
+    private bool isSinglePlayerResult;
     private Coroutine resultSequenceCoroutine;
 
     private void Awake()
@@ -58,10 +64,11 @@ public class ResultPanelUI : MonoBehaviour
     }
 
     /// <summary>
-    /// 결과 타입에 맞는 패널 하나만 표시한다.
-    /// GameManager가 게임 종료 결과를 결정한 뒤 호출한다.
+    /// 경기 결과 데이터를 받아 패널을 표시한다.
+    /// GameManager가 ScoreSystem.Finalize() 결과를 넘겨 호출한다.
+    /// 기존 스파인·SFX·버튼 시퀀스는 그대로 유지된다.
     /// </summary>
-    public void Show(GameResultType resultType)
+    public void Show(MatchResult result)
     {
         gameObject.SetActive(true);
         HideChildPanels();
@@ -71,10 +78,31 @@ public class ResultPanelUI : MonoBehaviour
         isOpponentDisconnected = false;
 
         SetReplayButtonsInteractable(true);
+        ApplyStats(result);
 
         if (resultSequenceCoroutine != null)
             StopCoroutine(resultSequenceCoroutine);
-        resultSequenceCoroutine = StartCoroutine(PlayResultSequence(resultType));
+        resultSequenceCoroutine = StartCoroutine(PlayResultSequence(result.ResultType));
+    }
+
+    private void ApplyStats(MatchResult result)
+    {
+        p1StatsView?.SetStats(result.P1Stats ?? new PlayerMatchStats());
+        p2StatsView?.SetStats(result.P2Stats ?? new PlayerMatchStats());
+
+        isSinglePlayerResult = result.IsSinglePlayer;
+        if (!result.IsSinglePlayer && sharedComboView != null)
+            sharedComboView.SetSharedCombo(result.SharedMaxCombo, result.SharedCombo);
+    }
+
+    /// <summary>
+    /// 결과 수치 영역의 표시 여부를 설정한다. 싱글에서는 P2 영역과 공동 콤보 영역을 항상 숨긴다.
+    /// </summary>
+    private void SetStatsActive(bool active)
+    {
+        p1StatsView?.gameObject.SetActive(active);
+        p2StatsView?.gameObject.SetActive(active && !isSinglePlayerResult);
+        sharedComboView?.gameObject.SetActive(active && !isSinglePlayerResult);
     }
 
     private IEnumerator PlayResultSequence(GameResultType resultType)
@@ -121,6 +149,7 @@ public class ResultPanelUI : MonoBehaviour
         // 3. loop 재생 (무한 루프) + 버튼 표시
         endingPanelPlayer?.Play(GetLoopAnimName(resultType, isThreeFour), true);
         SetButtonsActive(true);
+        SetStatsActive(true);
     }
 
     private float GetAnimDuration(string animName)
@@ -194,6 +223,7 @@ public class ResultPanelUI : MonoBehaviour
         if (successPanel != null) successPanel.SetActive(false);
         endingPanelPlayer?.gameObject.SetActive(false);
         SetButtonsActive(false);
+        SetStatsActive(false);
     }
 
     private void SetButtonsActive(bool active)
