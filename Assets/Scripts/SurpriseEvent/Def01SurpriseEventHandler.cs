@@ -106,6 +106,8 @@ public class Def01SurpriseEventHandler : MonoBehaviour, ISurpriseEventHandler
         int target = activeContext.targetPlayerId;
         // 정신력 0으로 경기가 즉시 확정되므로, 이 MISS가 집계되도록 점수 기록을 먼저 한다.
         scoreSystem?.RecordDefenseJudgment(target, Judgment.MISS);
+        // noteId -1: 공격자 화면에서 시각 처리 없이 점수만 기록하도록 SANITY_CHANGE보다 먼저 전송.
+        network?.Send(w => PacketSerializer.WriteJudgment(w, -1, Judgment.MISS, true));
         sanitySystem?.ApplyDirect(target, ghostHitPenalty);
         network?.Send(w => PacketSerializer.WriteSanityChange(w, (byte)target, ghostHitPenalty));
     }

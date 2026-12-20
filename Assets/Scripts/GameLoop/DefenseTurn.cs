@@ -432,6 +432,18 @@ public class DefenseTurn : MonoBehaviour
             OnDefenseInputResolved?.Invoke(note.noteType, isSuccess);
         }
 
+        // JUDGMENT를 먼저 전송해야 상대가 SANITY_CHANGE보다 먼저 판정을 수신한다.
+        // (정신력 0 MISS에서 상대 화면이 END로 전환되기 전에 점수 기록이 완료되어야 함)
+        if (networkManager != null)
+        {
+            int id = note.noteId;
+            Judgment j = judgment;
+            bool hit = wasHit;
+
+            networkManager.Send(
+                w => PacketSerializer.WriteJudgment(w, id, j, hit));
+        }
+
         OnJudgment?.Invoke(judgment);
 
         if (judgment != Judgment.MISS)
@@ -453,16 +465,6 @@ public class DefenseTurn : MonoBehaviour
         }
 
         pendingNotes.Remove(note);
-
-        if (networkManager != null)
-        {
-            int id = note.noteId;
-            Judgment j = judgment;
-            bool hit = wasHit;
-
-            networkManager.Send(
-                w => PacketSerializer.WriteJudgment(w, id, j, hit));
-        }
 
     }
 
