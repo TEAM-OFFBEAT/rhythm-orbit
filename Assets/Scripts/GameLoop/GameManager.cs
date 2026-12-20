@@ -513,6 +513,7 @@ public class GameManager : MonoBehaviour
         sanitySystem?.ResetSanity();
         scoreSystem?.ResetForNewMatch(isSinglePlayer);
         hud?.SetP2StatsVisible(!isSinglePlayer);
+        hud?.SetComboVisible(!isSinglePlayer);
         hud?.ClearAttackProgress();
         hud?.ClearJudgments();
         p1DefenseJudgmentLabel?.ClearJudgment();
@@ -1327,9 +1328,9 @@ public class GameManager : MonoBehaviour
 
     // ── ScoreSystem 이벤트 ────────────────────────────────────────────────────────
 
-    private void HandleAttackInputJudged(bool timingSuccess, bool withinTarget)
+    private void HandleAttackInputJudged(bool noteCreated, bool withinTarget)
     {
-        scoreSystem?.RecordAttackInput(attackerPlayerId, timingSuccess, withinTarget);
+        scoreSystem?.RecordAttackInput(attackerPlayerId, noteCreated, withinTarget);
     }
 
     private void HandleComboChanged(int hudCombo)

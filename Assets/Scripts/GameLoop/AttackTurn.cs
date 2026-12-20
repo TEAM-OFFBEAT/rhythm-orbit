@@ -113,7 +113,8 @@ public class AttackTurn : MonoBehaviour
 
     /// <summary>
     /// 로컬 플레이어의 공격 입력 1회 점수 판정이 확정됐을 때 발행한다.
-    /// timingSuccess=false면 박자 이탈/구간 밖. withinTarget=false면 목표 초과.
+    /// noteCreated=false면 공격 구간 밖 입력(노트 미생성). 박자 이탈은 보정 노트가 생성되므로 true.
+    /// withinTarget=false면 목표 초과.
     /// GameManager가 구독해 ScoreSystem.RecordAttackInput()을 호출한다.
     /// </summary>
     public event System.Action<bool, bool> OnAttackInputJudged;
@@ -384,7 +385,8 @@ public class AttackTurn : MonoBehaviour
         if (!isWithinTarget)
             extraNoteCount++;
 
-        OnAttackInputJudged?.Invoke(isTimingSuccess, isWithinTarget);
+        // 박자 이탈이어도 보정 노트가 생성되므로 점수상으로는 공격 성공으로 본다 (정신력 패널티는 별도).
+        OnAttackInputJudged?.Invoke(true, isWithinTarget);
         CreateAttackNote(snappedRelativeTime, noteType, isInputSuccessForSfx: true);
     }
 
