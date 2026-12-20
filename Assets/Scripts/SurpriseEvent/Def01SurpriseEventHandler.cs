@@ -7,6 +7,7 @@ public class Def01SurpriseEventHandler : MonoBehaviour, ISurpriseEventHandler
 {
     [SerializeField] private DefenseTurn defenseTurn;
     [SerializeField] private SanitySystem sanitySystem;
+    [SerializeField] private ScoreSystem scoreSystem;
     [SerializeField, Min(3)] private int minimumDeliveredNotes = 3;
     [SerializeField, Range(0f, 1f)] private float ghostNoteAlpha = 0.7f;
     [SerializeField, Min(0)] private int ghostHitPenalty = 5;
@@ -26,6 +27,7 @@ public class Def01SurpriseEventHandler : MonoBehaviour, ISurpriseEventHandler
     {
         if (defenseTurn == null) defenseTurn = FindAnyObjectByType<DefenseTurn>();
         if (sanitySystem == null) sanitySystem = FindAnyObjectByType<SanitySystem>();
+        if (scoreSystem == null) scoreSystem = FindAnyObjectByType<ScoreSystem>();
         attackTurn = FindAnyObjectByType<AttackTurn>();
         eventManager = GetComponentInParent<SurpriseEventManager>();
     }
@@ -102,6 +104,8 @@ public class Def01SurpriseEventHandler : MonoBehaviour, ISurpriseEventHandler
     {
         if (activeContext == null) return;
         int target = activeContext.targetPlayerId;
+        // 정신력 0으로 경기가 즉시 확정되므로, 이 MISS가 집계되도록 점수 기록을 먼저 한다.
+        scoreSystem?.RecordDefenseJudgment(target, Judgment.MISS);
         sanitySystem?.ApplyDirect(target, ghostHitPenalty);
         network?.Send(w => PacketSerializer.WriteSanityChange(w, (byte)target, ghostHitPenalty));
     }
