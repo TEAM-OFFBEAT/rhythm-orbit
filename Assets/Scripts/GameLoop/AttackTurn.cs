@@ -593,6 +593,9 @@ public class AttackTurn : MonoBehaviour
             attackTurnRenderer?.ClearHalfNote();
             double snappedTime = pendingGridStep * noteDuration;
             hasPendingHalfNote = false;
+            // 봇 데모 공격도 이 경로를 쓰므로 로컬 플레이어 공격일 때만 점수에 반영한다.
+            if (isLocalPlayerAttack)
+                OnAttackInputJudged?.Invoke(true, createdNotes.Count < targetTapCount);
             CreateAttackNote(snappedTime, pendingNoteType, isInputSuccessForSfx: true, withHalfNote: true);
         }
         else
