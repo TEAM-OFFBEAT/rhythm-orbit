@@ -167,6 +167,8 @@ public class GameManager : MonoBehaviour
 
     [Header("Communication Success")]
     [SerializeField] private bool onlyHostSendsCommunicationSuccessPacket = true;
+    // 상대 공격 종료 패킷이 내 시계의 공격 종료 시각보다 살짝 먼저 도착해도 인정하는 여유
+    [SerializeField, Min(0f)] private float remoteAttackEndToleranceSeconds = 0.05f;
 
     [Header("Game End Presentation")]
     [SerializeField] private CanvasGroup endFadeGroup;
@@ -1048,11 +1050,13 @@ public class GameManager : MonoBehaviour
         currentPhaseNoteCount = attackResult.Notes.Count;
 
         AttackSide attackerSide = GetAttackSide(attackerPlayerId);
+
+        // 정신력이 0이 되면 ApplyAttackResult 안에서 결과가 바로 확정되므로 콤보 리셋을 먼저 기록한다.
+        if (attackerPlayerId == myLocalPlayerId && !attackSuccess)
+            scoreSystem?.RecordAttackTurnMismatch(attackerPlayerId);
+
         sanitySystem?.ApplyAttackResult(attackerPlayerId, attackResult);
         lastLocalAttackResult = attackResult;
-
-        if (attackerPlayerId == myLocalPlayerId && !IsAttackTurnSuccess(attackResult))
-            scoreSystem?.RecordAttackTurnMismatch(attackerPlayerId);
 
         // DSP 루프가 먼저 defense phase를 시작했고 이쪽이 늦게 실행된 경우 여기서 Begin() 호출
         if (NetworkManager.Instance == null && currentState == GameState.DEFENSE)
@@ -1388,6 +1392,7 @@ public class GameManager : MonoBehaviour
             ? GameResultType.P2Win
             : GameResultType.P1Win;
 
+        RecordPendingRemoteAttackMismatch(defeatedPlayerId);
         PrepareGameEndPresentation(resultType);
 
         if (shouldSendNetworkPacket && NetworkManager.Instance != null)
@@ -1403,6 +1408,23 @@ public class GameManager : MonoBehaviour
         Debug.Log(
             $"Game End / P{defeatedPlayerId} sanity depleted. " +
             $"Result: {resultType}");
+    }
+
+    /// <summary>
+    /// 상대 공격이 목표 수 불일치로 끝나 상대가 패배했는데 내 화면은 아직 수비 페이즈로 넘어가지 않은 경우,
+    /// StartDefensePhase에서 하던 콤보 리셋을 결과 확정 전에 대신 기록한다.
+    /// </summary>
+    private void RecordPendingRemoteAttackMismatch(int defeatedPlayerId)
+    {
+        if (NetworkManager.Instance == null || currentState != GameState.ATTACK) return;
+        if (attackerPlayerId == myLocalPlayerId || defeatedPlayerId != attackerPlayerId) return;
+        if (currentReceivedNoteCount == currentTargetNoteCount) return;
+
+        // 공격 도중의 박자 이탈 패배는 콤보를 끊지 않으므로 공격 구간이 끝난 시점에만 적용한다.
+        double attackEndDspTime = localAttackStartDspTime + currentTurnDuration;
+        if (AudioSettings.dspTime < attackEndDspTime - remoteAttackEndToleranceSeconds) return;
+
+        scoreSystem?.RecordAttackTurnMismatch(attackerPlayerId);
     }
 
     /// <summary>
