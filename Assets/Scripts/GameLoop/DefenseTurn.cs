@@ -404,12 +404,11 @@ public class DefenseTurn : MonoBehaviour
     private void JudgeTap(NoteType inputNoteType, double inputTime)
     {
         NoteData normalTarget = GetNearestNoteByTime(inputTime);
-        GhostNoteData ghostTarget = GetNearestGhostNoteByTime(inputTime);
 
         if (normalTarget == null)
         {
             OnDefenseInputResolved?.Invoke(inputNoteType, false);
-            if (ghostConversionActive)
+            if (ghostConversionActive && GetNearestGhostNoteByTime(inputTime) is { } ghostTarget)
                 OnGhostNoteHit?.Invoke(ghostTarget);
             return;
         }
@@ -529,6 +528,7 @@ public class DefenseTurn : MonoBehaviour
         NoteData nearest = null;
         double minDist = double.MaxValue;
         double noteDuration = GetCurrentNoteDurationSeconds();
+        double hitWindowMs = judgeSystem.GetGoodWindowSeconds(noteDuration) * 1000.0;
 
         foreach (var note in pendingNotes)
         {
@@ -547,7 +547,8 @@ public class DefenseTurn : MonoBehaviour
                 judgeSystem.CalcOffsetMs(inputTime, note.judgeTime)
             );
 
-            if (dist >= minDist)
+            // 유령 신호에서는 판정 범위 밖의 일반 노트가 유령 입력이나 빈 슬롯 입력을 가로채지 않는다.
+            if (dist >= minDist || (ghostConversionActive && dist > hitWindowMs))
             {
                 continue;
             }
@@ -615,7 +616,7 @@ public class DefenseTurn : MonoBehaviour
             return null;
         }
 
-        double noteDuration = GetCurrentNoteDurationSeconds();
+        double hitWindowMs = judgeSystem.GetGoodWindowSeconds(GetCurrentNoteDurationSeconds()) * 1000.0;
 
         foreach (GhostNoteData ghostNote in ghostNotes)
         {
@@ -624,19 +625,9 @@ public class DefenseTurn : MonoBehaviour
                 continue;
             }
 
-            if (!judgeSystem.IsNoteActive(inputTime, ghostNote.judgeTime))
-            {
-                continue;
-            }
-
-            if (judgeSystem.HasPassedHitWindow(inputTime, ghostNote.judgeTime, noteDuration))
-            {
-                continue;
-            }
-
             double dist = System.Math.Abs(judgeSystem.CalcOffsetMs(inputTime, ghostNote.judgeTime));
 
-            if (dist >= minDist)
+            if (dist > hitWindowMs || dist >= minDist)
             {
                 continue;
             }
