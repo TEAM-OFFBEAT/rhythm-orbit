@@ -57,6 +57,7 @@ public class NetworkManager : Singleton<NetworkManager>
     public event Action OnSceneReady;
     public event Action<double> OnGameClockSet;
     public event Action<double, int> OnAttackCompleted;
+    public event Action<double, int, double> OnGhostNoteSelected;
 
     private readonly ConcurrentQueue<Action> mainThreadQueue = new();
     private TcpListener listener;
@@ -285,6 +286,12 @@ public class NetworkManager : Singleton<NetworkManager>
                         double completedDefenseStart = reader.ReadDouble();
                         int completedNoteCount = reader.ReadInt32();
                         mainThreadQueue.Enqueue(() => OnAttackCompleted?.Invoke(completedDefenseStart, completedNoteCount));
+                        break;
+                    case PacketType.GHOST_NOTE_SELECTED:
+                        double ghostDefenseStart = reader.ReadDouble();
+                        int ghostNoteId = reader.ReadInt32();
+                        double ghostConversionOffset = reader.ReadDouble();
+                        mainThreadQueue.Enqueue(() => OnGhostNoteSelected?.Invoke(ghostDefenseStart, ghostNoteId, ghostConversionOffset));
                         break;
                     default:
                         Debug.LogWarning($"NetworkManager: 알 수 없는 패킷 타입 {type}");

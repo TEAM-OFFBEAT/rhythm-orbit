@@ -35,7 +35,7 @@ public class SurpriseEventContext
     /// </summary>
     public double phaseStartDspTime;
 
-    public int? singlePlayerAttackTarget;
+    public int? attackTargetNoteCount;
 
     /// <summary>
     /// 이 Context가 실제 사용 가능한 이벤트 정보인지 확인한다.

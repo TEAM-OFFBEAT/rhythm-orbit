@@ -17,6 +17,14 @@ public static class PacketSerializer
         writer.Write(defenseStart);
         writer.Write(noteCount);
     }
+
+    public static void WriteGhostNoteSelected(BinaryWriter writer, double defenseStart, int noteId, double conversionOffset)
+    {
+        writer.Write((byte)PacketType.GHOST_NOTE_SELECTED);
+        writer.Write(defenseStart);
+        writer.Write(noteId);
+        writer.Write(conversionOffset);
+    }
     public static void WritePing(BinaryWriter w)
         => w.Write((byte)PacketType.PING);
 

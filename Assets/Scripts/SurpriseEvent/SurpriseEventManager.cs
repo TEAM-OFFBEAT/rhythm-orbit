@@ -112,10 +112,10 @@ public class SurpriseEventManager : MonoBehaviour
             System.Math.Abs(preparedEvent.phaseStartDspTime - phaseStartDspTime) < 0.001;
     }
 
-    internal bool HasPreparedSinglePlayerGhostEventFor(double phaseStartDspTime) =>
+    internal bool HasPreparedGhostEventFor(double phaseStartDspTime) =>
         HasPreparedEventFor(SurpriseEventPhase.Defense, phaseStartDspTime) &&
         preparedEvent.eventId == SurpriseEventId.EVT_DEF_01_GhostSignal &&
-        preparedEvent.singlePlayerAttackTarget.HasValue;
+        preparedEvent.attackTargetNoteCount.HasValue;
 
     // ─────────────────────────────────────────────────────────
     // Unity 생명주기
@@ -211,7 +211,7 @@ public class SurpriseEventManager : MonoBehaviour
         double nextPhaseStartDspTime,
         bool isExcludedTransition,
         int remainingValidTransitions,
-        int? singlePlayerAttackTarget = null
+        int? attackTargetNoteCount = null
     )
     {
         // 이미 진입했거나 적용 중인 이벤트가 있으면 새 이벤트를 준비하지 않는다.
@@ -287,7 +287,7 @@ public class SurpriseEventManager : MonoBehaviour
             phase = nextPhase,
             targetPlayerId = targetPlayerId,
             phaseStartDspTime = nextPhaseStartDspTime,
-            singlePlayerAttackTarget = singlePlayerAttackTarget
+            attackTargetNoteCount = attackTargetNoteCount
         };
 
         Log(
@@ -573,9 +573,7 @@ public class SurpriseEventManager : MonoBehaviour
         ghostEventResolved = true;
         if (!eligible)
         {
-            Log(activeEvent.singlePlayerAttackTarget.HasValue
-                ? "유령 신호 무효: 변환된 노트 없음. 발동 횟수 미차감."
-                : "유령 신호 무효: 실제 전달 수 미달. 발동 횟수 미차감.");
+            Log("유령 신호 무효: 변환된 노트 없음. 발동 횟수 미차감.");
             return;
         }
         totalEventCount++;
