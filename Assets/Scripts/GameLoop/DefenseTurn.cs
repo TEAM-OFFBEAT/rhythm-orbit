@@ -50,7 +50,6 @@ public class DefenseTurn : MonoBehaviour
 
     // 공격 중 수신한 노트 목록. 외부에서는 읽기만 한다.
     public IReadOnlyList<NoteData> ReceivedAttackNotes => receivedNotes;
-    internal IReadOnlyList<NoteData> PendingAttackNotes => pendingNotes;
 
     /// <summary>
     /// 현재 방어 턴이 진행 중인지 외부에서 읽기 위한 값.
@@ -88,6 +87,8 @@ public class DefenseTurn : MonoBehaviour
     private readonly Dictionary<int, Judgment> indexedJudgments = new();
     public int LastJudgedOriginalIndex { get; private set; }
     private bool ghostConversionActive;
+    private bool awaitingGhostSelection;
+    private readonly Queue<(NoteType noteType, double dspTime)> queuedGhostDefenseInputs = new();
     private bool isAiDefense;
     private bool playAiHitSfx;
     private double defenseEndDspTime;
@@ -113,7 +114,7 @@ public class DefenseTurn : MonoBehaviour
     private void Update()
     {
         if (!isRunning) return;
-        if (isPaused) return;
+        if (isPaused || awaitingGhostSelection) return;
 
         double now = AudioSettings.dspTime;
 
@@ -191,6 +192,8 @@ public class DefenseTurn : MonoBehaviour
         originalNoteIndices.Clear();
         indexedJudgments.Clear();
         ghostConversionActive = false;
+        awaitingGhostSelection = false;
+        queuedGhostDefenseInputs.Clear();
         this.isAiDefense = isAiDefense;
         this.playAiHitSfx = playAiHitSfx;
         isRunning = true;
@@ -327,6 +330,8 @@ public class DefenseTurn : MonoBehaviour
         originalNoteIndices.Clear();
         indexedJudgments.Clear();
         ghostConversionActive = false;
+        awaitingGhostSelection = false;
+        queuedGhostDefenseInputs.Clear();
         isRunning = true;
 
         defenseEndDspTime = defenseStartDspTime + attackDuration;
@@ -376,7 +381,28 @@ public class DefenseTurn : MonoBehaviour
         if (!isRunning || isAiDefense) return;
 
         double inputTime = AudioSettings.dspTime;
+        if (awaitingGhostSelection)
+        {
+            queuedGhostDefenseInputs.Enqueue((inputNoteType, inputTime));
+            return;
+        }
 
+        JudgeTap(inputNoteType, inputTime);
+    }
+
+    internal void WaitForGhostSelection() => awaitingGhostSelection = true;
+
+    internal void FinishGhostSelection()
+    {
+        if (!awaitingGhostSelection) return;
+        awaitingGhostSelection = false;
+        while (isRunning && !isPaused && queuedGhostDefenseInputs.TryDequeue(out var input))
+            JudgeTap(input.noteType, input.dspTime);
+        queuedGhostDefenseInputs.Clear();
+    }
+
+    private void JudgeTap(NoteType inputNoteType, double inputTime)
+    {
         NoteData normalTarget = GetNearestNoteByTime(inputTime);
         GhostNoteData ghostTarget = GetNearestGhostNoteByTime(inputTime);
 
@@ -533,28 +559,6 @@ public class DefenseTurn : MonoBehaviour
         return nearest;
     }
 
-    /// <summary>
-    /// EVT_DEF_01 유령 신호를 활성화하고 현재 방어 턴의 빈 박자에 유령 노트를 생성한다.
-    /// </summary>
-    public bool ConvertDeliveredNotesToGhosts(int minimumCount, float alpha, float conversionStaggerSeconds = 0f)
-    {
-        if (!isRunning || pendingNotes.Count < Mathf.Max(3, minimumCount)) return false;
-        ghostConversionActive = true;
-        var candidates = new List<NoteData>(pendingNotes);
-        int count = candidates.Count == 3 ? 1 : Random.Range(1, 3);
-        for (int i = 0; i < count; i++)
-        {
-            int selected = Random.Range(0, candidates.Count);
-            NoteData note = candidates[selected];
-            candidates.RemoveAt(selected);
-            ConvertPendingNoteToGhost(note, alpha, i * conversionStaggerSeconds);
-            // 공격자 관찰 화면에도 제외 위치를 전달한다. 별도의 성공/실패 판정은 아니다.
-            networkManager?.Send(w =>
-                PacketSerializer.WriteJudgment(w, note.noteId, Judgment.SKIPPED, false));
-        }
-        return true;
-    }
-
     internal void ConvertSelectedNotesToGhosts(IReadOnlyList<int> noteIds, float alpha, double secondConversionDspTime)
     {
         if (!isRunning) return;
@@ -565,11 +569,13 @@ public class DefenseTurn : MonoBehaviour
             NoteData note = pendingNotes.Find(candidate => candidate.noteId == noteId);
             if (note == null) continue;
             ghostConversionActive = true;
-            ConvertPendingNoteToGhost(note, alpha, 0f, i == 1 ? secondConversionDspTime : null);
+            ConvertPendingNoteToGhost(note, alpha, i == 1 ? secondConversionDspTime : null);
+            // 공격자 관찰 화면의 별·메시지에서도 이 위치를 제외한다.
+            networkManager?.Send(w => PacketSerializer.WriteJudgment(w, noteId, Judgment.SKIPPED, false));
         }
     }
 
-    private void ConvertPendingNoteToGhost(NoteData note, float alpha, float delaySeconds, double? earliestConversionDspTime = null)
+    private void ConvertPendingNoteToGhost(NoteData note, float alpha, double? earliestConversionDspTime)
     {
         pendingNotes.Remove(note);
         var ghost = new GhostNoteData
@@ -580,13 +586,15 @@ public class DefenseTurn : MonoBehaviour
             judgeTime = note.judgeTime
         };
         ghostNotes.Add(ghost);
-        attackTurnRenderer.ConvertNoteToGhost(ghost, alpha, delaySeconds, earliestConversionDspTime);
+        attackTurnRenderer.ConvertNoteToGhost(ghost, alpha, earliestConversionDspTime: earliestConversionDspTime);
     }
 
     public void DeactivateGhostSignal()
     {
         ClearGhostNotesInternal();
         ghostConversionActive = false;
+        awaitingGhostSelection = false;
+        queuedGhostDefenseInputs.Clear();
     }
 
     private Judgment[] BuildPositionalJudgments()
@@ -725,6 +733,8 @@ public class DefenseTurn : MonoBehaviour
         originalNoteIndices.Clear();
         indexedJudgments.Clear();
         ghostConversionActive = false;
+        awaitingGhostSelection = false;
+        queuedGhostDefenseInputs.Clear();
 
         ClearGhostNotesInternal();
 

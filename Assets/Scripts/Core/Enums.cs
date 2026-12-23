@@ -14,6 +14,7 @@ public enum PacketType
     RETURN_TO_LOBBY,   // 양측 다시하기 동의 후 로비 모드 선택 창으로 복귀
     SCENE_READY,       // 양측 MainLoop 씬 로드 완료 확인
     GAME_CLOCK_SET,   // Host → Guest: 양측 SCENE_READY 후 Host가 계산한 fresh 게임 시작 DSP 시간
-    ATTACK_COMPLETED  // 공격 종료 시 최종 전달 수 확인
+    ATTACK_COMPLETED, // 공격 종료 시 최종 전달 수 확인
+    GHOST_NOTE_SELECTED // 공격자가 확정한 유령 노트와 변환 시점
 }
 public enum TimeSignatureMode { FourFour, ThreeFour }

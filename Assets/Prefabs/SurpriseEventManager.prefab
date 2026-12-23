@@ -141,10 +141,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Def01SurpriseEventHandler
   defenseTurn: {fileID: 0}
   sanitySystem: {fileID: 0}
-  minimumDeliveredNotes: 3
   ghostNoteAlpha: 0.7
   ghostHitPenalty: 5
-  conversionStaggerSeconds: 0.12
 --- !u!1 &5334492164624232687
 GameObject:
   m_ObjectHideFlags: 0

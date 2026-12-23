@@ -810,9 +810,6 @@ public class GameManager : MonoBehaviour
         hud?.SetTurnOwner(attackerPlayerId);
         gameCamera?.SetAttackView(attackerSide);
 
-        if (!isSinglePlayer)
-            TryPrepareDefensePreludeForCurrentAttack(phaseStartDspTime, attackPhaseIdx);
-
         var rng = GetSharedRng(attackPhaseIdx);
         RoundSetting setting = GetRoundSettingByAttackPhase(attackPhaseIdx);
 
@@ -837,11 +834,8 @@ public class GameManager : MonoBehaviour
         string msg = randomMessageProvider.GetRandomMessage(noteCount, rng);
         currentAttackMessage = msg;
 
-        if (isSinglePlayer)
-        {
-            currentTargetNoteCount = noteCount;
-            TryPrepareDefensePreludeForCurrentAttack(phaseStartDspTime, attackPhaseIdx);
-        }
+        currentTargetNoteCount = noteCount;
+        TryPrepareDefensePreludeForCurrentAttack(phaseStartDspTime, attackPhaseIdx);
 
         bool isLocalAttacker = (attackerPlayerId == myLocalPlayerId ||
                                 NetworkManager.Instance == null);
@@ -864,7 +858,6 @@ public class GameManager : MonoBehaviour
         }
         else
         {
-            currentTargetNoteCount   = noteCount;
             currentReceivedNoteCount = 0;
             hud?.UpdateAttackProgress(0, noteCount);
 
@@ -960,7 +953,7 @@ public class GameManager : MonoBehaviour
             defensePhaseStartDspTime,
             isExcludedTransition,
             remainingValidTransitions,
-            isSinglePlayer ? currentTargetNoteCount : null
+            currentTargetNoteCount
         );
 
         if (prepared)
@@ -1212,16 +1205,8 @@ public class GameManager : MonoBehaviour
             while (remoteJudgmentBuffer.Count <= packet.noteId)
                 remoteJudgmentBuffer.Add(Judgment.MISS);
             if (remoteJudgmentBuffer[packet.noteId] == Judgment.SKIPPED) return;
-            int ghostOrder = 0;
-            foreach (Judgment result in remoteJudgmentBuffer)
-                if (result == Judgment.SKIPPED) ghostOrder++;
             remoteJudgmentBuffer[packet.noteId] = Judgment.SKIPPED;
             currentJudgmentIndex++;
-            attackTurnRenderer?.ConvertNoteToGhost(new GhostNoteData
-            {
-                noteId = packet.noteId,
-                noteType = noteTypeByNoteId.TryGetValue(packet.noteId, out NoteType type) ? type : NoteType.HIGH
-            }, 0.7f, ghostOrder * 0.12f);
             return;
         }
         // 유령 MISS(noteId -1): 시각 처리 없이 점수·콤보만 기록한다.
@@ -1920,7 +1905,7 @@ public class GameManager : MonoBehaviour
         }
 
         if (timeUntilNextPhase < 0.0 &&
-            !surpriseEventManager.HasPreparedSinglePlayerGhostEventFor(nextPhaseDspTime))
+            !surpriseEventManager.HasPreparedGhostEventFor(nextPhaseDspTime))
         {
             return;
         }
@@ -1958,7 +1943,7 @@ public class GameManager : MonoBehaviour
             nextPhaseDspTime,
             isExcludedTransition,
             remainingValidTransitions,
-            isSinglePlayer && nextPhase == SurpriseEventPhase.Defense ? currentTargetNoteCount : null
+            nextPhase == SurpriseEventPhase.Defense ? currentTargetNoteCount : null
         );
 
         if (prepared)
