@@ -547,21 +547,40 @@ public class DefenseTurn : MonoBehaviour
             int selected = Random.Range(0, candidates.Count);
             NoteData note = candidates[selected];
             candidates.RemoveAt(selected);
-            pendingNotes.Remove(note);
-            var ghost = new GhostNoteData
-            {
-                noteId = note.noteId,
-                noteType = note.noteType,
-                noteRelativeTime = note.noteRelativeTime,
-                judgeTime = note.judgeTime
-            };
-            ghostNotes.Add(ghost);
-            attackTurnRenderer.ConvertNoteToGhost(ghost, alpha, i * conversionStaggerSeconds);
+            ConvertPendingNoteToGhost(note, alpha, i * conversionStaggerSeconds);
             // 공격자 관찰 화면에도 제외 위치를 전달한다. 별도의 성공/실패 판정은 아니다.
             networkManager?.Send(w =>
                 PacketSerializer.WriteJudgment(w, note.noteId, Judgment.SKIPPED, false));
         }
         return true;
+    }
+
+    internal void ConvertSelectedNotesToGhosts(IReadOnlyList<int> noteIds, float alpha, double secondConversionDspTime)
+    {
+        if (!isRunning) return;
+
+        for (int i = 0; i < noteIds.Count; i++)
+        {
+            int noteId = noteIds[i];
+            NoteData note = pendingNotes.Find(candidate => candidate.noteId == noteId);
+            if (note == null) continue;
+            ghostConversionActive = true;
+            ConvertPendingNoteToGhost(note, alpha, 0f, i == 1 ? secondConversionDspTime : null);
+        }
+    }
+
+    private void ConvertPendingNoteToGhost(NoteData note, float alpha, float delaySeconds, double? earliestConversionDspTime = null)
+    {
+        pendingNotes.Remove(note);
+        var ghost = new GhostNoteData
+        {
+            noteId = note.noteId,
+            noteType = note.noteType,
+            noteRelativeTime = note.noteRelativeTime,
+            judgeTime = note.judgeTime
+        };
+        ghostNotes.Add(ghost);
+        attackTurnRenderer.ConvertNoteToGhost(ghost, alpha, delaySeconds, earliestConversionDspTime);
     }
 
     public void DeactivateGhostSignal()

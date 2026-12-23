@@ -810,7 +810,8 @@ public class GameManager : MonoBehaviour
         hud?.SetTurnOwner(attackerPlayerId);
         gameCamera?.SetAttackView(attackerSide);
 
-        TryPrepareDefensePreludeForCurrentAttack(phaseStartDspTime, attackPhaseIdx);
+        if (!isSinglePlayer)
+            TryPrepareDefensePreludeForCurrentAttack(phaseStartDspTime, attackPhaseIdx);
 
         var rng = GetSharedRng(attackPhaseIdx);
         RoundSetting setting = GetRoundSettingByAttackPhase(attackPhaseIdx);
@@ -835,6 +836,12 @@ public class GameManager : MonoBehaviour
                 rng, setting.minTargetNoteCount, setting.maxTargetNoteCount, maxPlayable);
         string msg = randomMessageProvider.GetRandomMessage(noteCount, rng);
         currentAttackMessage = msg;
+
+        if (isSinglePlayer)
+        {
+            currentTargetNoteCount = noteCount;
+            TryPrepareDefensePreludeForCurrentAttack(phaseStartDspTime, attackPhaseIdx);
+        }
 
         bool isLocalAttacker = (attackerPlayerId == myLocalPlayerId ||
                                 NetworkManager.Instance == null);
@@ -952,7 +959,8 @@ public class GameManager : MonoBehaviour
             defenderPlayerId,
             defensePhaseStartDspTime,
             isExcludedTransition,
-            remainingValidTransitions
+            remainingValidTransitions,
+            isSinglePlayer ? currentTargetNoteCount : null
         );
 
         if (prepared)
@@ -1911,7 +1919,8 @@ public class GameManager : MonoBehaviour
             return;
         }
 
-        if (timeUntilNextPhase < 0.0)
+        if (timeUntilNextPhase < 0.0 &&
+            !surpriseEventManager.HasPreparedSinglePlayerGhostEventFor(nextPhaseDspTime))
         {
             return;
         }
@@ -1948,7 +1957,8 @@ public class GameManager : MonoBehaviour
             targetPlayerId,
             nextPhaseDspTime,
             isExcludedTransition,
-            remainingValidTransitions
+            remainingValidTransitions,
+            isSinglePlayer && nextPhase == SurpriseEventPhase.Defense ? currentTargetNoteCount : null
         );
 
         if (prepared)
