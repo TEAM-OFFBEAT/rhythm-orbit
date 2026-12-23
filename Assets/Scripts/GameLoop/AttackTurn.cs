@@ -145,7 +145,7 @@ public class AttackTurn : MonoBehaviour
     /// RhythmClock이 연결되지 않았을 경우 기본 BPM 120 기준으로 계산한다.
     /// 인스펙터 연결이 빠져도 RhythmClock.Instance를 찾아서 계산한다.
     /// </summary>
-    private double NoteDuration
+    internal double NoteDuration
     {
         get
         {

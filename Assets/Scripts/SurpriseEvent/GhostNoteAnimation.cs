@@ -51,7 +51,7 @@ public class GhostNoteAnimation : MonoBehaviour
         animationCoroutine = StartCoroutine(PlayMoveFrames());
     }
 
-    public void BeginConversion(float alpha, double judgeTime, float delaySeconds = 0f)
+    public void BeginConversion(float alpha, double judgeTime, float delaySeconds = 0f, double? earliestConversionDspTime = null)
     {
         Sprite original = spriteRenderer.sprite;
         Color originalColor = spriteRenderer.color;
@@ -79,10 +79,13 @@ public class GhostNoteAnimation : MonoBehaviour
         spriteRenderer.color = ghostColor;
 
         // 첫 노트도 판정선에 도착하기 전에 유령 모습을 식별할 시간을 남긴다.
-        double remaining = judgeTime - AudioSettings.dspTime;
+        double now = AudioSettings.dspTime;
+        double remaining = judgeTime - now;
         delaySeconds = remaining > 0.0
             ? Mathf.Min(Mathf.Max(0f, delaySeconds), (float)remaining * 0.2f)
             : 0f;
+        if (earliestConversionDspTime.HasValue)
+            delaySeconds = Mathf.Max(delaySeconds, (float)(earliestConversionDspTime.Value - now));
         remaining -= delaySeconds;
         float duration = remaining > 0.0
             ? Mathf.Min(conversionSeconds, (float)remaining * 0.6f)
