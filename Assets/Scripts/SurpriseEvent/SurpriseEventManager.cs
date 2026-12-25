@@ -79,7 +79,7 @@ public class SurpriseEventManager : MonoBehaviour
 
     // 이벤트가 실제 적용 페이즈에 들어갔는지 여부.
     private bool activeEventPhaseBegun;
-    private bool ghostEventResolved;
+    private bool activeGhostEventCounted;
 
     // 게임 전체에서 지금까지 이벤트가 몇 번 선정됐는지.
     private int totalEventCount;
@@ -437,7 +437,7 @@ public class SurpriseEventManager : MonoBehaviour
             preparedEventCounted = true;
         }
 
-        ghostEventResolved = false;
+        activeGhostEventCounted = preparedEvent.eventId == SurpriseEventId.EVT_DEF_01_GhostSignal && preparedEventCounted;
         activeEvent = preparedEvent;
         preparedEvent = null;
         preparedEventPreludeBegun = false;
@@ -564,24 +564,37 @@ public class SurpriseEventManager : MonoBehaviour
     // ─────────────────────────────────────────────────────────
 
     /// <summary>
-    /// 이벤트 진입 효과음을 재생한다.
+    /// 첫 유령 변환이 시작되면 선행 연출 중에도 한 번만 발동을 집계하고 안내를 표시한다.
     /// </summary>
-    internal void ConfirmGhostEvent(bool eligible)
+    internal void NotifyGhostConversionStarted(SurpriseEventContext context)
     {
-        if (ghostEventResolved || activeEvent == null ||
-            activeEvent.eventId != SurpriseEventId.EVT_DEF_01_GhostSignal) return;
-        ghostEventResolved = true;
-        if (!eligible)
+        if (context == null || context.eventId != SurpriseEventId.EVT_DEF_01_GhostSignal) return;
+
+        if (context == preparedEvent)
         {
-            Log("유령 신호 무효: 변환된 노트 없음. 발동 횟수 미차감.");
-            return;
+            if (preparedEventCounted) return;
+            preparedEventCounted = true;
         }
+        else if (context == activeEvent)
+        {
+            if (activeGhostEventCounted) return;
+            activeGhostEventCounted = true;
+        }
+        else return;
+
         totalEventCount++;
-        if (!definitionMap.TryGetValue(activeEvent.eventId, out SurpriseEventDefinition definition)) return;
-        if (!string.IsNullOrWhiteSpace(definition.entryMessage))
-            SetNotification($"{GetPlayerPrefix(activeEvent.targetPlayerId)} {definition.entryMessage}");
-        PlayEntrySfx(definition);
+        if (definitionMap.TryGetValue(context.eventId, out SurpriseEventDefinition definition) &&
+            !string.IsNullOrWhiteSpace(definition.entryMessage))
+            SetNotification($"{GetPlayerPrefix(context.targetPlayerId)} {definition.entryMessage}", revealImmediately: true);
     }
+
+    internal void PlayGhostEntrySfx(SurpriseEventContext context)
+    {
+        if (context == activeEvent && context != null &&
+            definitionMap.TryGetValue(context.eventId, out SurpriseEventDefinition definition))
+            PlayEntrySfx(definition);
+    }
+
     private void PlayEntrySfx(SurpriseEventDefinition definition)
     {
         if ((int)definition.entrySfxId >= 0)
@@ -611,6 +624,7 @@ public class SurpriseEventManager : MonoBehaviour
         preparedEventPreludeBegun = false;
         preparedEventCounted = false;
         activeEventPhaseBegun = false;
+        activeGhostEventCounted = false;
         totalEventCount = 0;
 
         ClearNotification();
@@ -630,13 +644,14 @@ public class SurpriseEventManager : MonoBehaviour
         Debug.Log($"SurpriseEventManager: {message}");
     }
 
-    private void SetNotification(string text)
+    private void SetNotification(string text, bool revealImmediately = false)
     {
         if (notificationText == null) return;
         notificationText.text = text;
         notificationText.maxVisibleCharacters = int.MaxValue;
-        notificationText.gameObject.SetActive(false);
-        notificationPanel.Open(() => notificationText.gameObject.SetActive(true));
+        notificationText.gameObject.SetActive(revealImmediately);
+        if (revealImmediately) notificationPanel.Open();
+        else notificationPanel.Open(() => notificationText.gameObject.SetActive(true));
     }
 
     private void ClearNotification()

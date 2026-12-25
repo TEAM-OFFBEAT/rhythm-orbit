@@ -130,14 +130,15 @@ public class AttackTurnRenderer : MonoBehaviour
     /// EVT_DEF_01 유령 신호 노트를 표시한다.
     /// 일반 노트와 같은 경로/속도로 이동하지만, 일반 판정 노트 목록과는 분리된다.
     /// </summary>
-    public void ConvertNoteToGhost(GhostNoteData ghost, float alpha, float delaySeconds = 0f, double? earliestConversionDspTime = null)
+    public void ConvertNoteToGhost(GhostNoteData ghost, float alpha, float delaySeconds = 0f,
+        double? earliestConversionDspTime = null, System.Action onConversionStarted = null)
     {
         for (int i = 0; i < spawnedNotes.Count; i++)
         {
             NoteEntry entry = spawnedNotes[i];
             if (entry.noteId != ghost.noteId) continue;
             Transform converted = NoteRenderer.Instance?.ConvertNoteToGhost(
-                ghost.noteId, alpha, entry.judgeTime, delaySeconds, earliestConversionDspTime);
+                ghost.noteId, alpha, entry.judgeTime, delaySeconds, earliestConversionDspTime, onConversionStarted);
             if (converted == null) return;
             spawnedNotes.RemoveAt(i);
             entry.rect = converted;

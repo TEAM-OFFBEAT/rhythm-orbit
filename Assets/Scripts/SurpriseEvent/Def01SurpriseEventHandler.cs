@@ -57,7 +57,8 @@ public class Def01SurpriseEventHandler : MonoBehaviour, ISurpriseEventHandler, I
     {
         if (activeContext != context) StartTrackingAttack(context);
         if (defenseTurn != null) defenseTurn.OnDefenseBegan += TryActivate;
-        if (finalNoteCount >= 0) ConfirmEventEligibility();
+        if (finalNoteCount >= 0 && selectedGhostNoteIds.Count > 0)
+            eventManager?.PlayGhostEntrySfx(context);
     }
 
     private void StartTrackingAttack(SurpriseEventContext context)
@@ -101,7 +102,7 @@ public class Def01SurpriseEventHandler : MonoBehaviour, ISurpriseEventHandler, I
                     double conversionTime = System.Math.Max(now, defenseStart);
                     if (i == 0) firstConversionDspTime = conversionTime;
                     else conversionTime = System.Math.Max(conversionTime, firstConversionDspTime.Value + attackTurn.NoteDuration);
-                    PublishNetworkSelection(note, conversionTime);
+                    PublishNetworkSelection(note, conversionTime, i == 0);
                     break;
                 }
             }
@@ -157,13 +158,14 @@ public class Def01SurpriseEventHandler : MonoBehaviour, ISurpriseEventHandler, I
         return System.Math.Abs(localStart - activeContext.phaseStartDspTime) <= 0.1;
     }
 
-    private void PublishNetworkSelection(NoteData note, double conversionDspTime)
+    private void PublishNetworkSelection(NoteData note, double conversionDspTime, bool isFirstConversion)
     {
         double defenseStart = activeContext.phaseStartDspTime;
         double judgeTime = defenseStart + note.noteRelativeTime;
         attackTurnRenderer?.SetNoteJudgeTime(note.noteId, judgeTime);
         attackTurnRenderer?.ConvertNoteToGhost(new GhostNoteData { noteId = note.noteId }, ghostNoteAlpha,
-            earliestConversionDspTime: conversionDspTime);
+            earliestConversionDspTime: conversionDspTime,
+            onConversionStarted: isFirstConversion ? CreateFirstConversionCallback() : null);
         network.Send(w => PacketSerializer.WriteGhostNoteSelected(w, defenseStart, note.noteId, conversionDspTime - defenseStart));
     }
 
@@ -175,6 +177,7 @@ public class Def01SurpriseEventHandler : MonoBehaviour, ISurpriseEventHandler, I
 
         double defenseStart = activeContext.phaseStartDspTime;
         double conversionTime = System.Math.Max(AudioSettings.dspTime, defenseStart + conversionOffset);
+        bool isFirstConversion = selectedGhostNoteIds.Count == 0;
         if (firstConversionDspTime.HasValue)
         {
             conversionTime = System.Math.Max(conversionTime, firstConversionDspTime.Value + attackTurn.NoteDuration);
@@ -190,7 +193,8 @@ public class Def01SurpriseEventHandler : MonoBehaviour, ISurpriseEventHandler, I
             {
                 if (note.noteId != noteId) continue;
                 NoteRenderer.Instance?.ConvertNoteToGhost(noteId, ghostNoteAlpha, note.judgeTime,
-                    earliestConversionDspTime: conversionTime);
+                    earliestConversionDspTime: conversionTime,
+                    onConversionStarted: isFirstConversion ? CreateFirstConversionCallback() : null);
                 break;
             }
         }
@@ -201,16 +205,16 @@ public class Def01SurpriseEventHandler : MonoBehaviour, ISurpriseEventHandler, I
     {
         if (finalNoteCount >= 0) return;
         finalNoteCount = count;
-        ConfirmEventEligibility();
+        if (selectedGhostNoteIds.Count > 0) eventManager?.PlayGhostEntrySfx(activeContext);
         TryActivate();
         if (activeContext != null && IsRemoteAttack && phaseBegun)
             defenseTurn?.FinishGhostSelection();
     }
 
-    private void ConfirmEventEligibility()
+    private System.Action CreateFirstConversionCallback()
     {
-        if (eventManager?.ActiveEvent == activeContext)
-            eventManager.ConfirmGhostEvent(selectedGhostNoteIds.Count > 0);
+        SurpriseEventContext context = activeContext;
+        return () => eventManager?.NotifyGhostConversionStarted(context);
     }
 
     public void BeginEventPhase(SurpriseEventContext context)
@@ -252,8 +256,9 @@ public class Def01SurpriseEventHandler : MonoBehaviour, ISurpriseEventHandler, I
         }
         selectedGhostNoteIds.Add(note.noteId);
         // 선행 연출에서는 외형만 바꾸고 실제 방어 판정 목록은 방어 페이즈에서 바꾼다.
-        if (network != null) PublishNetworkSelection(note, now);
-        else NoteRenderer.Instance?.ConvertNoteToGhost(note.noteId, ghostNoteAlpha, defenseStart + note.noteRelativeTime);
+        if (network != null) PublishNetworkSelection(note, now, isFirstConversion);
+        else NoteRenderer.Instance?.ConvertNoteToGhost(note.noteId, ghostNoteAlpha, defenseStart + note.noteRelativeTime,
+            onConversionStarted: isFirstConversion ? CreateFirstConversionCallback() : null);
     }
 
     private void TryActivate()
@@ -268,7 +273,8 @@ public class Def01SurpriseEventHandler : MonoBehaviour, ISurpriseEventHandler, I
         }
         double firstVisualStart = firstConversionDspTime ?? AudioSettings.dspTime;
         defenseTurn.ConvertSelectedNotesToGhosts(selectedGhostNoteIds, ghostNoteAlpha,
-            secondNetworkConversionDspTime ?? firstVisualStart + attackTurn.NoteDuration);
+            secondNetworkConversionDspTime ?? firstVisualStart + attackTurn.NoteDuration,
+            CreateFirstConversionCallback());
     }
 
     private void HandleExtraInput(GhostNoteData note)

@@ -51,7 +51,8 @@ public class GhostNoteAnimation : MonoBehaviour
         animationCoroutine = StartCoroutine(PlayMoveFrames());
     }
 
-    public void BeginConversion(float alpha, double judgeTime, float delaySeconds = 0f, double? earliestConversionDspTime = null)
+    public void BeginConversion(float alpha, double judgeTime, float delaySeconds = 0f,
+        double? earliestConversionDspTime = null, Action onConversionStarted = null)
     {
         Sprite original = spriteRenderer.sprite;
         Color originalColor = spriteRenderer.color;
@@ -90,13 +91,14 @@ public class GhostNoteAnimation : MonoBehaviour
         float duration = remaining > 0.0
             ? Mathf.Min(conversionSeconds, (float)remaining * 0.6f)
             : conversionSeconds;
-        conversionCoroutine = StartCoroutine(CrossFade(duration, originalColor.a, delaySeconds));
+        conversionCoroutine = StartCoroutine(CrossFade(duration, originalColor.a, delaySeconds, onConversionStarted));
     }
 
-    private IEnumerator CrossFade(float duration, float originalAlpha, float delaySeconds)
+    private IEnumerator CrossFade(float duration, float originalAlpha, float delaySeconds, Action onConversionStarted)
     {
         if (delaySeconds > 0f)
             yield return new WaitForSecondsRealtime(delaySeconds);
+        onConversionStarted?.Invoke();
         float elapsed = 0f;
         while (elapsed < duration)
         {

@@ -560,7 +560,8 @@ public class DefenseTurn : MonoBehaviour
         return nearest;
     }
 
-    internal void ConvertSelectedNotesToGhosts(IReadOnlyList<int> noteIds, float alpha, double secondConversionDspTime)
+    internal void ConvertSelectedNotesToGhosts(IReadOnlyList<int> noteIds, float alpha, double secondConversionDspTime,
+        System.Action onFirstConversionStarted)
     {
         if (!isRunning) return;
 
@@ -570,13 +571,15 @@ public class DefenseTurn : MonoBehaviour
             NoteData note = pendingNotes.Find(candidate => candidate.noteId == noteId);
             if (note == null) continue;
             ghostConversionActive = true;
-            ConvertPendingNoteToGhost(note, alpha, i == 1 ? secondConversionDspTime : null);
+            ConvertPendingNoteToGhost(note, alpha, i == 1 ? secondConversionDspTime : null,
+                i == 0 ? onFirstConversionStarted : null);
             // 공격자 관찰 화면의 별·메시지에서도 이 위치를 제외한다.
             networkManager?.Send(w => PacketSerializer.WriteJudgment(w, noteId, Judgment.SKIPPED, false));
         }
     }
 
-    private void ConvertPendingNoteToGhost(NoteData note, float alpha, double? earliestConversionDspTime)
+    private void ConvertPendingNoteToGhost(NoteData note, float alpha, double? earliestConversionDspTime,
+        System.Action onConversionStarted)
     {
         pendingNotes.Remove(note);
         var ghost = new GhostNoteData
@@ -587,7 +590,8 @@ public class DefenseTurn : MonoBehaviour
             judgeTime = note.judgeTime
         };
         ghostNotes.Add(ghost);
-        attackTurnRenderer.ConvertNoteToGhost(ghost, alpha, earliestConversionDspTime: earliestConversionDspTime);
+        attackTurnRenderer.ConvertNoteToGhost(ghost, alpha, earliestConversionDspTime: earliestConversionDspTime,
+            onConversionStarted: onConversionStarted);
     }
 
     public void DeactivateGhostSignal()
