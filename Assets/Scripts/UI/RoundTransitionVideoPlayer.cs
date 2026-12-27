@@ -15,8 +15,8 @@ public class RoundTransitionVideoPlayer : MonoBehaviour
     [SerializeField] private VideoClip[] transitionClips; // [0]=R1→R2, [1]=R2→R3
 
     [Header("Video Sorting")]
-    [SerializeField] private string videoSortingLayer = "Default";
-    [SerializeField] private int videoSortingOrder = 2;
+    [SerializeField] private string videoSortingLayer = "Background";
+    [SerializeField] private int videoSortingOrder = 10;
 
     [Header("Settings")]
     [SerializeField] private float fadeDuration = 0.5f;

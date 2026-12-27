@@ -41,7 +41,24 @@ TagManager:
   - name: Default
     uniqueID: 0
     locked: 0
-
+  - name: Background
+    uniqueID: 1027001
+    locked: 0
+  - name: Lane
+    uniqueID: 1027002
+    locked: 0
+  - name: Notes
+    uniqueID: 1027003
+    locked: 0
+  - name: Blackout
+    uniqueID: 1027004
+    locked: 0
+  - name: BlackoutTop
+    uniqueID: 1027005
+    locked: 0
+  - name: UI
+    uniqueID: 1027006
+    locked: 0
   m_RenderingLayers:
   - Default
   m_MigratedRenderPipelines: []
