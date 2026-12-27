@@ -402,6 +402,9 @@ public class TutorialManager : MonoBehaviour
 
         hud?.SetupPlayerPerspective(GetPlayerId(playerSide));
         hud?.UpdateBpm(tutorialBpm);
+        hud?.SetP1StatsVisible(false);
+        hud?.SetP2StatsVisible(false);
+        hud?.SetComboVisible(false);
         hud?.ClearAttackProgress();
         hud?.ClearJudgments();
         hud?.ClearPanelMessages();
