@@ -378,6 +378,11 @@ public class HUD : MonoBehaviour
     }
 
     /// <summary>
+    /// P1 슬롯의 점수/콤보 표시 여부를 설정한다. 점수가 없는 튜토리얼에서 false를 전달한다.
+    /// </summary>
+    public void SetP1StatsVisible(bool visible) => p1Slot?.SetStatsVisible(visible);
+
+    /// <summary>
     /// P2 슬롯의 점수·콤보 표시 여부를 설정한다. 싱글플레이어에서 false를 전달한다.
     /// </summary>
     public void SetP2StatsVisible(bool visible) => p2Slot?.SetStatsVisible(visible);
