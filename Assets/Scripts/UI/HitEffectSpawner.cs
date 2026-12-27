@@ -25,12 +25,11 @@ public class HitEffectSpawner : SceneSingleton<HitEffectSpawner>
 
     /// <summary>
     /// true면 이후 생성되는 이펙트를 BlackOut 위로 렌더링한다. EVT_DEF_02 방어 페이즈 시작/종료 시 호출.
+    /// 이미 재생 중인 이펙트는 바꾸지 않는다. 공격 턴 끝에 남은 이펙트가 블랙아웃 위로 튀어나오기 때문이다.
     /// </summary>
     public void SetTopLayerMode(bool elevated)
     {
         _elevated = elevated;
-        foreach (Transform child in transform)
-            ApplySorting(child.gameObject);
     }
 
     private void ApplySorting(GameObject effect)
