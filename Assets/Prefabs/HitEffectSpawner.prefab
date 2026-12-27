@@ -51,5 +51,7 @@ MonoBehaviour:
   halfNoteHighEffectPrefab: {fileID: 0}
   halfNoteLowEffectPrefab: {fileID: 0}
   halfNoteEffectXOffset: 1
-  normalSortingOrder: 3
-  elevatedSortingOrder: 51
+  normalSortingLayer: Lane
+  normalSortingOrder: 5
+  elevatedSortingLayer: BlackoutTop
+  elevatedSortingOrder: 0

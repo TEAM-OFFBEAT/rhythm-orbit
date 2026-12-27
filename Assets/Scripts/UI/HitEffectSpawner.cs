@@ -15,22 +15,32 @@ public class HitEffectSpawner : SceneSingleton<HitEffectSpawner>
 
     [SerializeField] private float halfNoteEffectXOffset = 0f;
 
-    [SerializeField] private int normalSortingOrder = 3;
-    [SerializeField] private int elevatedSortingOrder = 51;
+    [Header("Sorting")]
+    [SerializeField] private string normalSortingLayer = "Lane";
+    [SerializeField] private int normalSortingOrder = 5;
+    [SerializeField] private string elevatedSortingLayer = "BlackoutTop";
+    [SerializeField] private int elevatedSortingOrder = 0;
 
     private bool _elevated;
 
     /// <summary>
-    /// true면 이후 생성되는 이펙트를 BlackOut 위로 렌더링한다. EVT_ATK_02 진입/종료 시 호출.
+    /// true면 이후 생성되는 이펙트를 BlackOut 위로 렌더링한다. EVT_DEF_02 방어 페이즈 시작/종료 시 호출.
     /// </summary>
     public void SetTopLayerMode(bool elevated)
     {
         _elevated = elevated;
-        int order = elevated ? elevatedSortingOrder : normalSortingOrder;
         foreach (Transform child in transform)
+            ApplySorting(child.gameObject);
+    }
+
+    private void ApplySorting(GameObject effect)
+    {
+        string layer = _elevated ? elevatedSortingLayer : normalSortingLayer;
+        int order = _elevated ? elevatedSortingOrder : normalSortingOrder;
+        foreach (var sr in effect.GetComponentsInChildren<SpriteRenderer>())
         {
-            foreach (var sr in child.GetComponentsInChildren<SpriteRenderer>())
-                sr.sortingOrder = order;
+            sr.sortingLayerName = layer;
+            sr.sortingOrder = order;
         }
     }
 
@@ -53,9 +63,7 @@ public class HitEffectSpawner : SceneSingleton<HitEffectSpawner>
 
         GameObject effect = Instantiate(prefab, worldPos, Quaternion.identity, transform);
 
-        int order = _elevated ? elevatedSortingOrder : normalSortingOrder;
-        foreach (var sr in effect.GetComponentsInChildren<SpriteRenderer>())
-            sr.sortingOrder = order;
+        ApplySorting(effect);
 
         Destroy(effect, 0.4f);
     }
@@ -78,9 +86,7 @@ public class HitEffectSpawner : SceneSingleton<HitEffectSpawner>
         var sr = effect.GetComponent<SpriteRenderer>();
         if (sr != null) sr.flipX = flipX;
 
-        int order = _elevated ? elevatedSortingOrder : normalSortingOrder;
-        foreach (var s in effect.GetComponentsInChildren<SpriteRenderer>())
-            s.sortingOrder = order;
+        ApplySorting(effect);
 
         Destroy(effect, 0.4f);
     }
