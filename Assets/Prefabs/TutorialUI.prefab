@@ -1367,6 +1367,8 @@ MonoBehaviour:
   root: {fileID: 5457385240372885525}
   starImage: {fileID: 34814624189857998}
   outlineHighlightImage: {fileID: 1789688729734994622}
+  singleStarSprite: {fileID: 1085058860825197209, guid: a98e6e078d567284e8cf98ef9ec48e4d, type: 3}
+  tiledHighlightSprite: {fileID: 3176924105380664891, guid: ac7c9d9ec3d48db43b46bbf4e059d583, type: 3}
   pulseHighlight: 1
   highlightColor: {r: 1, g: 1, b: 1, a: 1}
   minHighlightAlpha: 0.1

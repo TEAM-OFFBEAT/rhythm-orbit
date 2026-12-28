@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -13,6 +14,8 @@ public class TutorialStarHighlightView : MonoBehaviour
     [Header("Images")]
     [SerializeField] private Image starImage;
     [SerializeField] private Image outlineHighlightImage;
+    [SerializeField] private Sprite singleStarSprite;
+    [SerializeField] private Sprite tiledHighlightSprite;
 
     [Header("Highlight Pulse")]
     [SerializeField] private bool pulseHighlight = true;
@@ -24,6 +27,9 @@ public class TutorialStarHighlightView : MonoBehaviour
     private bool isVisible;
     private float pulseTime;
     private Color originalOutlineColor;
+    private readonly List<Image> countedStars = new();
+    private Image countedHighlight;
+    private int visibleStarCount;
 
     private void Awake()
     {
@@ -52,66 +58,108 @@ public class TutorialStarHighlightView : MonoBehaviour
             return;
         }
 
-        if (outlineHighlightImage == null)
-        {
-            return;
-        }
-
         pulseTime += Time.unscaledDeltaTime;
 
         float t = (Mathf.Sin(pulseTime * pulseSpeed) + 1f) * 0.5f;
         float alpha = Mathf.Lerp(minHighlightAlpha, maxHighlightAlpha, t);
 
-        SetOutlineAlpha(alpha);
-
-        Color color = originalOutlineColor;
-        color.a = alpha;
-        outlineHighlightImage.color = color;
+        SetOutlineAlpha(alpha, originalOutlineColor);
     }
 
     /// <summary>
     /// 별 강조 UI를 켜거나 끈다.
     /// </summary>
-    public void SetVisible(bool visible)
+    public void SetVisible(bool visible, int starCount = 0)
     {
         isVisible = visible;
+        visibleStarCount = visible && singleStarSprite != null && tiledHighlightSprite != null &&
+            starImage != null && outlineHighlightImage != null
+            ? Mathf.Max(0, starCount)
+            : 0;
 
         if (root != null)
         {
             root.SetActive(visible);
         }
 
+        bool showFixedImage = visible && visibleStarCount == 0;
         if (starImage != null)
         {
-            starImage.gameObject.SetActive(visible);
+            starImage.gameObject.SetActive(showFixedImage);
         }
 
         if (outlineHighlightImage != null)
         {
-            outlineHighlightImage.gameObject.SetActive(visible);
+            outlineHighlightImage.gameObject.SetActive(showFixedImage);
         }
+
+        UpdateCountedStars();
 
         if (visible)
         {
             pulseTime = 0f;
-            SetOutlineAlpha(maxHighlightAlpha);
+            SetOutlineAlpha(maxHighlightAlpha, highlightColor);
         }
         else
         {
-            SetOutlineAlpha(0f);
+            SetOutlineAlpha(0f, highlightColor);
         }
     }
 
-    private void SetOutlineAlpha(float alpha)
+    private void UpdateCountedStars()
     {
-        if (outlineHighlightImage == null)
+        if (visibleStarCount > 0)
         {
-            return;
+            RectTransform template = starImage.rectTransform;
+            RectTransform glowTemplate = outlineHighlightImage.rectTransform;
+            float glowWidth = glowTemplate.sizeDelta.x;
+            float pixelsPerUiUnit = tiledHighlightSprite.rect.width / glowWidth;
+            Vector4 border = tiledHighlightSprite.border;
+            float pitch = (tiledHighlightSprite.rect.width - border.x - border.z) / pixelsPerUiUnit;
+            float width = template.sizeDelta.x / 2f;
+            float rightStar = template.anchoredPosition.x + width / 2f;
+            while (countedStars.Count < visibleStarCount)
+            {
+                int index = countedStars.Count;
+                Image star = Instantiate(starImage, template.parent, false);
+                star.sprite = singleStarSprite;
+                star.rectTransform.sizeDelta = new Vector2(width, template.sizeDelta.y);
+                star.rectTransform.anchoredPosition =
+                    new Vector2(rightStar - pitch * index, template.anchoredPosition.y);
+                countedStars.Add(star);
+            }
+
+            if (countedHighlight == null)
+            {
+                countedHighlight = Instantiate(outlineHighlightImage, glowTemplate.parent, false);
+                countedHighlight.sprite = tiledHighlightSprite;
+                countedHighlight.type = Image.Type.Tiled;
+            }
+
+            float addedWidth = (visibleStarCount - 2) * pitch;
+            countedHighlight.rectTransform.sizeDelta = new Vector2(glowWidth + addedWidth, glowTemplate.sizeDelta.y);
+            countedHighlight.rectTransform.anchoredPosition =
+                glowTemplate.anchoredPosition - new Vector2(addedWidth / 2f, 0f);
+            countedHighlight.rectTransform.SetAsLastSibling();
+            countedHighlight.gameObject.SetActive(true);
+            countedHighlight.pixelsPerUnitMultiplier = pixelsPerUiUnit / countedHighlight.pixelsPerUnit;
+        }
+        else if (countedHighlight != null)
+        {
+            countedHighlight.gameObject.SetActive(false);
         }
 
-        Color color = highlightColor;
+        for (int i = 0; i < countedStars.Count; i++)
+            countedStars[i].gameObject.SetActive(i < visibleStarCount);
+    }
+
+    private void SetOutlineAlpha(float alpha, Color color)
+    {
         color.a = Mathf.Clamp01(alpha);
-        outlineHighlightImage.color = color;
+        if (outlineHighlightImage != null)
+            outlineHighlightImage.color = color;
+        if (countedHighlight != null)
+            countedHighlight.color = color;
     }
 
     private void SetRaycastTargetOff()

@@ -14,6 +14,7 @@ public class TutorialGuideLineData
 
     [Header("Highlight")]
     public bool highlightStars;
+    [Min(0)] public int highlightedStarCount;
     public bool highlightAttackJudgeLine;
     public bool highlightDefenseJudgeLine;
     public bool highlightHighBit;

@@ -71,6 +71,10 @@ public class TutorialDialoguePlayer : MonoBehaviour
 
     private float currentBpm;
     private Coroutine temporaryMessageCoroutine;
+    private Button retryButton;
+    private Button skipButton;
+    private Action<bool> practiceChoice;
+    private bool retrySelected;
 
     private void Awake()
     {
@@ -278,6 +282,7 @@ public class TutorialDialoguePlayer : MonoBehaviour
     /// </summary>
     public void Hide()
     {
+        ClosePracticeChoices();
         StopTemporaryMessage();
         ResetManualAdvanceState();
 
@@ -688,7 +693,7 @@ public class TutorialDialoguePlayer : MonoBehaviour
         bool showDefenseJudgeLineHighlight =
             line.highlightDefenseJudgeLine && !line.playDefenseTurnDemo;
 
-        SetStarHighlight(line.highlightStars);
+        SetStarHighlight(line.highlightStars, line.highlightedStarCount);
         SetActiveSafe(attackJudgeLineHighlightRoot, line.highlightAttackJudgeLine);
         SetActiveSafe(defenseJudgeLineHighlightRoot, showDefenseJudgeLineHighlight);
         SetActiveSafe(highBitHighlightRoot, line.highlightHighBit);
@@ -706,6 +711,93 @@ public class TutorialDialoguePlayer : MonoBehaviour
         SetActiveSafe(defenseJudgeLineHighlightRoot, false);
         SetActiveSafe(highBitHighlightRoot, false);
         SetActiveSafe(lowBitHighlightRoot, false);
+    }
+
+    public void ShowPracticeFeedback(TutorialGuideLineData line, bool allowSkip, Action<bool> onChoice)
+    {
+        Hide();
+        ApplyLineVisual(line);
+        Show(line.text);
+
+        if (retryButton == null)
+        {
+            retryButton = CreatePracticeButton("Retry", 0f, 0.5f, retry: true);
+            skipButton = CreatePracticeButton("Skip", 0.5f, 1f, retry: false);
+        }
+
+        retryButton.GetComponentInChildren<TMP_Text>(true).text =
+            allowSkip ? "다시 연습하기" : "SPACE로 다시 연습";
+        skipButton.GetComponentInChildren<TMP_Text>(true).text = "다음으로 넘어가기";
+        retryButton.gameObject.SetActive(true);
+        skipButton.gameObject.SetActive(allowSkip);
+        practiceChoice = onChoice;
+        SelectPracticeChoice(retry: true);
+    }
+
+    public void SelectPracticeChoice(bool retry)
+    {
+        if (practiceChoice == null || (!retry && !skipButton.gameObject.activeSelf))
+            return;
+        retrySelected = retry;
+        retryButton.image.color = retry ? new Color(0.29f, 0.34f, 0.50f) : new Color(0.13f, 0.15f, 0.23f);
+        skipButton.image.color = retry ? new Color(0.13f, 0.15f, 0.23f) : new Color(0.29f, 0.34f, 0.50f);
+    }
+
+    public bool ConfirmPracticeChoice()
+    {
+        Action<bool> onChoice = practiceChoice;
+        if (onChoice == null)
+            return false;
+
+        bool retry = retrySelected;
+        Hide();
+        onChoice(retry);
+        return true;
+    }
+
+    public void ClosePracticeChoices()
+    {
+        practiceChoice = null;
+        if (retryButton != null)
+            retryButton.gameObject.SetActive(false);
+        if (skipButton != null)
+            skipButton.gameObject.SetActive(false);
+    }
+
+    private Button CreatePracticeButton(string buttonName, float left, float right, bool retry)
+    {
+        GameObject root = new GameObject(buttonName, typeof(RectTransform), typeof(Image), typeof(Button));
+        root.layer = guideText.gameObject.layer;
+        RectTransform rect = (RectTransform)root.transform;
+        rect.SetParent(guideText.transform, false);
+        rect.anchorMin = new Vector2(left, 0f);
+        rect.anchorMax = new Vector2(right, 0f);
+        rect.offsetMin = new Vector2(8f, 4f);
+        rect.offsetMax = new Vector2(-8f, 48f);
+
+        Button button = root.GetComponent<Button>();
+        button.targetGraphic = root.GetComponent<Image>();
+        button.navigation = new Navigation { mode = Navigation.Mode.None };
+        button.onClick.AddListener(() =>
+        {
+            SelectPracticeChoice(retry);
+            ConfirmPracticeChoice();
+        });
+
+        GameObject labelObject = new GameObject("Label", typeof(RectTransform), typeof(TextMeshProUGUI));
+        labelObject.layer = root.layer;
+        TMP_Text label = labelObject.GetComponent<TMP_Text>();
+        label.rectTransform.SetParent(rect, false);
+        label.rectTransform.anchorMin = Vector2.zero;
+        label.rectTransform.anchorMax = Vector2.one;
+        label.rectTransform.offsetMin = Vector2.zero;
+        label.rectTransform.offsetMax = Vector2.zero;
+        label.font = guideText.font;
+        label.fontSharedMaterial = guideText.fontSharedMaterial;
+        label.fontSize = 24f;
+        label.alignment = TextAlignmentOptions.Center;
+        label.raycastTarget = false;
+        return button;
     }
 
     public void ShowReactionForBeats(string text, int beats, bool hideWhenFinished = true)
@@ -881,11 +973,11 @@ public class TutorialDialoguePlayer : MonoBehaviour
         }
     }
 
-    private void SetStarHighlight(bool active)
+    private void SetStarHighlight(bool active, int count = 0)
     {
         if (starHighlightView != null)
         {
-            starHighlightView.SetVisible(active);
+            starHighlightView.SetVisible(active, count);
         }
     }
 

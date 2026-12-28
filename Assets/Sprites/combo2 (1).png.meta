@@ -11,6 +11,9 @@ TextureImporter:
   - first:
       213: 7573194615174785382
     second: combo2 (1)_2
+  - first:
+      213: 3176924105380664891
+    second: TutorialStarGlowTiled
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -149,6 +152,28 @@ TextureImporter:
       indices: 
       edges: []
       weights: []
+    - serializedVersion: 2
+      name: TutorialStarGlowTiled
+      rect:
+        serializedVersion: 2
+        x: 348
+        y: 117
+        width: 249
+        height: 170
+      alignment: 0
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 42, y: 0, z: 126, w: 0}
+      customData:
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2861e01d84d9470582562a4ffde43b9c
+      internalID: 3176924105380664891
+      vertices: []
+      indices:
+      edges: []
+      weights: []
     outline: []
     customData: 
     physicsShape: []
@@ -166,6 +191,7 @@ TextureImporter:
       combo2 (1)_0: 1034530176241677583
       combo2 (1)_1: -5292682715016748057
       combo2 (1)_2: 7573194615174785382
+      TutorialStarGlowTiled: 3176924105380664891
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

@@ -9,7 +9,7 @@ using System;
 /// 튜토리얼 전체 진행을 담당한다.
 /// 턴 재생은 기존 AttackTurn / DefenseTurn / AttackTurnRenderer / GameCamera / HUD를 그대로 사용한다.
 /// </summary>
-public class TutorialManager : MonoBehaviour
+public partial class TutorialManager : MonoBehaviour
 {
     private enum TutorialStep
     {
@@ -22,7 +22,9 @@ public class TutorialManager : MonoBehaviour
         RallyDialogue,
         RallyAttack,
         RallyDefense,
-        Complete
+        Complete,
+        SurpriseDialogue,
+        SurpriseAttackPractice
     }
 
     [Header("Core Turn Components")]
@@ -207,6 +209,7 @@ public class TutorialManager : MonoBehaviour
 
     private void OnDisable()
     {
+        StopSurprisePractice();
         StopAttackBeatDemoCoroutine();
         StopAttackDialogueDemoCoroutine();
         StopDefenseDialogueDemoCoroutine();
@@ -231,6 +234,7 @@ public class TutorialManager : MonoBehaviour
     private void LateUpdate()
     {
         ApplyTutorialSoundVolumes();
+        UpdatePracticeChoiceInput();
     }
 
     private void ApplyTutorialSoundVolumes()
@@ -305,6 +309,10 @@ public class TutorialManager : MonoBehaviour
     /// </summary>
     private IEnumerator RunTutorial()
     {
+#if UNITY_EDITOR
+        bool pulsePreview = UnityEditor.SessionState.GetBool(PulsePracticePreviewKey, false);
+        UnityEditor.SessionState.EraseBool(PulsePracticePreviewKey);
+#endif
         InitializeTutorial();
 
         if (playTutorialBgmOnStart && tutorialBgmClip != null &&
@@ -334,6 +342,18 @@ public class TutorialManager : MonoBehaviour
 
         yield return WaitUntilDspTime(tutorialStartDspTime);
 
+#if UNITY_EDITOR
+        if (pulsePreview)
+        {
+            if (pulseInterferenceOverlay != null && practiceSanity != null)
+                yield return RunPulseInterferencePractice();
+            else
+                Debug.LogError("TutorialManager: 펄스 간섭 테스트에 필요한 씬 참조가 없습니다.", this);
+            StopGuideMetronome();
+            yield break;
+        }
+#endif
+
         currentStep = TutorialStep.IntroDialogue;
         yield return PlayIntroDialogue();
         attackTurnRenderer.ClearAll();
@@ -351,6 +371,14 @@ public class TutorialManager : MonoBehaviour
         yield return PlayDialogue(rallyGuideLines);
 
         yield return RunRallyPractice();
+
+        if (pulseInterferenceOverlay != null && practiceSanity != null)
+        {
+            yield return RunPulseInterferencePractice();
+            StopGuideMetronome();
+            // The next tutorial stage has not been connected yet.
+            yield break;
+        }
 
         currentStep = TutorialStep.Complete;
         CompleteTutorial();
@@ -478,6 +506,11 @@ public class TutorialManager : MonoBehaviour
                 attackTurn.OnTap(noteType);
                 break;
 
+            case TutorialStep.SurpriseAttackPractice:
+                practiceAttackHadInput = true;
+                attackTurn.OnTap(noteType);
+                break;
+
             case TutorialStep.DefensePractice:
             case TutorialStep.RallyDefense:
                 defenseTurn.OnTap(noteType);
@@ -495,6 +528,9 @@ public class TutorialManager : MonoBehaviour
     /// </summary>
     public void OnAdvanceDialogue()
     {
+        if (dialoguePlayer != null && dialoguePlayer.ConfirmPracticeChoice())
+            return;
+
         RequestDialogueAdvance();
     }
 
@@ -538,7 +574,8 @@ public class TutorialManager : MonoBehaviour
         return step == TutorialStep.IntroDialogue
             || step == TutorialStep.AttackDialogue
             || step == TutorialStep.DefenseDialogue
-            || step == TutorialStep.RallyDialogue;
+            || step == TutorialStep.RallyDialogue
+            || step == TutorialStep.SurpriseDialogue;
     }
 
     /// <summary>
@@ -549,7 +586,8 @@ public class TutorialManager : MonoBehaviour
         return step == TutorialStep.AttackPractice
             || step == TutorialStep.DefensePractice
             || step == TutorialStep.RallyAttack
-            || step == TutorialStep.RallyDefense;
+            || step == TutorialStep.RallyDefense
+            || step == TutorialStep.SurpriseAttackPractice;
     }
 
     /// <summary>
@@ -814,7 +852,8 @@ public class TutorialManager : MonoBehaviour
     string message,
     int targetTapCount,
     TutorialStep inputStep,
-    double? forcedStartDspTime = null
+    double? forcedStartDspTime = null,
+    Action onAttackStarted = null
     )
     {
         currentStep = inputStep;
@@ -839,6 +878,7 @@ public class TutorialManager : MonoBehaviour
         }
 
         attackTurn.StartLocalPlayerAttack(playerSide, targetTapCount, message, startDspTime);
+        onAttackStarted?.Invoke();
 
         yield return WaitAttackEnd();
 
@@ -1069,6 +1109,7 @@ public class TutorialManager : MonoBehaviour
 
         lastAttackStartDspTime = attackTurn.AttackStartDspTime;
         lastAttackDuration = attackTurn.AttackDuration;
+        latestAttackResult = result;
 
     }
 
@@ -2013,7 +2054,8 @@ public class TutorialManager : MonoBehaviour
     /// 방금 경계선을 살짝 지난 경우에는 다음 경계선까지 기다리지 않고,
     /// 방금 지난 경계선을 그대로 사용해 긴 공백을 방지한다.
     /// </summary>
-    private double GetCurrentOrNextGuideBoundaryDspTime(double fromDspTime)
+    private double GetCurrentOrNextGuideBoundaryDspTime(
+        double fromDspTime, bool allowRecentBoundary = true)
     {
         double intervalSeconds = GetGuideMetronomeIntervalSeconds();
 
@@ -2034,7 +2076,7 @@ public class TutorialManager : MonoBehaviour
         double nextBoundary = currentBoundary + intervalSeconds;
 
         // 코루틴 프레임 지연 때문에 경계선을 살짝 지난 경우는 같은 박자로 인정.
-        if (fromDspTime - currentBoundary <= guideBoundaryLateGraceSeconds)
+        if (allowRecentBoundary && fromDspTime - currentBoundary <= guideBoundaryLateGraceSeconds)
         {
             return currentBoundary;
         }
