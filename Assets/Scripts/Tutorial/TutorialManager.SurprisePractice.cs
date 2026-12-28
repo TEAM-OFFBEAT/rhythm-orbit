@@ -27,6 +27,7 @@ public partial class TutorialManager
     {
         yield return RunPulseInterferencePractice();
         yield return RunIncompleteTransmissionPractice();
+        yield return RunGhostSignalPractice();
     }
 
     private IEnumerator RunPulseInterferencePractice()
@@ -356,6 +357,7 @@ public partial class TutorialManager
         }
         EndPulseAttack();
         EndIncompleteTransmission(cancelAttack: true);
+        StopGhostSignalPractice();
         if (attackTurnRenderer != null)
             attackTurnRenderer.ClearHalfNote();
         if (dialoguePlayer != null)

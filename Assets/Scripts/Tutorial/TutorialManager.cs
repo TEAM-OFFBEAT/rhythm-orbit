@@ -24,7 +24,8 @@ public partial class TutorialManager : MonoBehaviour
         RallyDefense,
         Complete,
         SurpriseDialogue,
-        SurpriseAttackPractice
+        SurpriseAttackPractice,
+        SurpriseDefensePractice
     }
 
     [Header("Core Turn Components")]
@@ -513,6 +514,7 @@ public partial class TutorialManager : MonoBehaviour
 
             case TutorialStep.DefensePractice:
             case TutorialStep.RallyDefense:
+            case TutorialStep.SurpriseDefensePractice:
                 defenseTurn.OnTap(noteType);
                 break;
 
@@ -587,7 +589,8 @@ public partial class TutorialManager : MonoBehaviour
             || step == TutorialStep.DefensePractice
             || step == TutorialStep.RallyAttack
             || step == TutorialStep.RallyDefense
-            || step == TutorialStep.SurpriseAttackPractice;
+            || step == TutorialStep.SurpriseAttackPractice
+            || step == TutorialStep.SurpriseDefensePractice;
     }
 
     /// <summary>
@@ -1146,21 +1149,24 @@ public partial class TutorialManager : MonoBehaviour
 
     private void HandleJudgment(Judgment judgment)
     {
-        if (!showDefenseJudgmentUi)
+        if (!showDefenseJudgmentUi || (ghostPracticeTurnActive && judgment == Judgment.SKIPPED))
         {
             return;
         }
 
+        int noteIndex = ghostPracticeTurnActive
+            ? defenseTurn.LastJudgedOriginalIndex
+            : currentDefenseJudgmentIndex;
         hud?.ShowJudgment(judgment, currentDefenseAttackerSide);
         GetDefenseLabel(currentDefenseAttackerSide)?.ShowJudgment(judgment);
 
         // AI 방어는 DefenseTurn이 OnDefenseInputResolved를 발행하지 않으므로 SFX를 직접 재생한다.
         if (currentDefenseIsAiDefense)
-            PlayAiDefenseSfx(judgment, currentDefenseJudgmentIndex);
+            PlayAiDefenseSfx(judgment, noteIndex);
 
         if (judgment != Judgment.MISS)
         {
-            hud?.SetStarSuccess(currentDefenseJudgmentIndex);
+            hud?.SetStarSuccess(noteIndex);
         }
 
         currentDefenseJudgmentIndex++;

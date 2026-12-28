@@ -7,14 +7,16 @@ using UnityEngine;
 /// </summary>
 public class Def01SurpriseEventHandler : MonoBehaviour, ISurpriseEventHandler, ISurpriseEventPreludeHandler
 {
-    private const double FirstConversionProgress = 0.50;
+    internal const double FirstConversionProgress = 0.50;
+    internal const float DefaultGhostNoteAlpha = 0.7f;
+    internal const int DefaultGhostHitPenalty = 5;
     private const double SecondConversionProgress = 0.75;
 
     [SerializeField] private DefenseTurn defenseTurn;
     [SerializeField] private SanitySystem sanitySystem;
     [SerializeField] private ScoreSystem scoreSystem;
-    [SerializeField, Range(0f, 1f)] private float ghostNoteAlpha = 0.7f;
-    [SerializeField, Min(0)] private int ghostHitPenalty = 5;
+    [SerializeField, Range(0f, 1f)] private float ghostNoteAlpha = DefaultGhostNoteAlpha;
+    [SerializeField, Min(0)] private int ghostHitPenalty = DefaultGhostHitPenalty;
 
     private SurpriseEventContext activeContext;
     private AttackTurn attackTurn;
