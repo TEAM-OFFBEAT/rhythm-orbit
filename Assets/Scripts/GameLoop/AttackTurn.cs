@@ -128,6 +128,7 @@ public class AttackTurn : MonoBehaviour
     private double halfNoteCreatedDspTime;
     [SerializeField, Min(0.01f)] private float botDoubleTapGapSeconds = 0.12f;
     private double botHalfNoteShownDspTime;
+    private bool countOnlyCompletedExtraNotes;
     private int pendingGridStep;
     private NoteType pendingNoteType;
 
@@ -136,6 +137,7 @@ public class AttackTurn : MonoBehaviour
     /// Atk01SurpriseEventHandler가 구독해 정신력 -2를 처리한다.
     /// </summary>
     public event System.Action OnHalfNoteIncomplete;
+    internal NoteType IncompleteHalfNoteType => pendingNoteType;
     
     public IReadOnlyList<NoteData> CurrentCreatedNotes => createdNotes;
     public AttackSide CurrentSide => currentSide;   
@@ -407,11 +409,8 @@ public class AttackTurn : MonoBehaviour
         if (!isLocalPlayerAttack)
             UpdateOpponentDemo(elapsed);
 
-        if (isLocalPlayerAttack && doubleTapModeActive && hasPendingHalfNote &&
-            AudioSettings.dspTime - halfNoteCreatedDspTime > halfNoteTimeoutSeconds)
-        {
-            FlushPendingHalfNote();
-        }
+        if (isLocalPlayerAttack && doubleTapModeActive)
+            ExpirePendingHalfNote();
 
         if (elapsed >= attackDuration)
             EndAttack();
@@ -547,12 +546,15 @@ public class AttackTurn : MonoBehaviour
             return;
         }
 
+        if (countOnlyCompletedExtraNotes && !scheduledRelativeTime.HasValue)
+            ExpirePendingHalfNote();
+
         if (!hasPendingHalfNote)
         {
             int doubleTapCap = doubleTapMaxNoteCount > 0
                 ? System.Math.Min(doubleTapMaxNoteCount, targetTapCount)
                 : targetTapCount;
-            if (createdNotes.Count >= doubleTapCap)
+            if (!countOnlyCompletedExtraNotes && createdNotes.Count >= doubleTapCap)
             {
                 extraNoteCount++;
                 return;
@@ -593,9 +595,13 @@ public class AttackTurn : MonoBehaviour
             attackTurnRenderer?.ClearHalfNote();
             double snappedTime = pendingGridStep * noteDuration;
             hasPendingHalfNote = false;
+            bool isWithinTarget = createdNotes.Count < targetTapCount;
+            if (countOnlyCompletedExtraNotes && !isWithinTarget)
+                extraNoteCount++;
+
             // 봇 데모 공격도 이 경로를 쓰므로 로컬 플레이어 공격일 때만 점수에 반영한다.
             if (isLocalPlayerAttack)
-                OnAttackInputJudged?.Invoke(true, createdNotes.Count < targetTapCount);
+                OnAttackInputJudged?.Invoke(true, isWithinTarget);
             CreateAttackNote(snappedTime, pendingNoteType, isInputSuccessForSfx: true, withHalfNote: true);
         }
         else
@@ -636,6 +642,12 @@ public class AttackTurn : MonoBehaviour
         hasPendingHalfNote = false;
         attackTurnRenderer?.ClearHalfNote();
         OnHalfNoteIncomplete?.Invoke();
+    }
+
+    private void ExpirePendingHalfNote()
+    {
+        if (hasPendingHalfNote && AudioSettings.dspTime - halfNoteCreatedDspTime > halfNoteTimeoutSeconds)
+            FlushPendingHalfNote();
     }
 
     /// <summary>
@@ -738,10 +750,11 @@ public class AttackTurn : MonoBehaviour
     /// EVT_ATK_01 진입 시 호출. 이후 OnTap()이 더블탭 모드로 동작한다.
     /// maxNoteCount가 0보다 크면 해당 수까지만 노트 입력을 허용한다.
     /// </summary>
-    public void ActivateDoubleTapMode(int maxNoteCount = 0)
+    public void ActivateDoubleTapMode(int maxNoteCount = 0, bool countOnlyCompletedExtras = false)
     {
         doubleTapModeActive = true;
         doubleTapMaxNoteCount = maxNoteCount;
+        countOnlyCompletedExtraNotes = countOnlyCompletedExtras;
         hasPendingHalfNote = false;
     }
 

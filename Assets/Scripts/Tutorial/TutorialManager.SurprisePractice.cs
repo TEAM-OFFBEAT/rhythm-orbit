@@ -10,6 +10,7 @@ public partial class TutorialManager
 #endif
 
     private const int PulseTargetNoteCount = 3;
+    private const int IncompleteTransmissionTargetNoteCount = 2;
 
     [Header("Surprise Event Practice")]
     [SerializeField] private GameObject pulseInterferenceOverlay;
@@ -18,6 +19,15 @@ public partial class TutorialManager
     private AttackResult latestAttackResult;
     private bool practiceAttackHadInput;
     private bool pulseAttackActive;
+    private bool incompleteTransmissionActive;
+    private Coroutine incompleteTransmissionDemo;
+    private NoteType? firstIncompletePracticeNote;
+
+    private IEnumerator RunSurpriseEventPractice()
+    {
+        yield return RunPulseInterferencePractice();
+        yield return RunIncompleteTransmissionPractice();
+    }
 
     private IEnumerator RunPulseInterferencePractice()
     {
@@ -52,12 +62,98 @@ public partial class TutorialManager
         HidePanelMessages();
     }
 
-    private IEnumerator PlaySurpriseGuide(TutorialGuideLineData[] lines)
+    private IEnumerator RunIncompleteTransmissionPractice()
+    {
+        practiceSanity.ResetSanity();
+        SetSanityVisible(true);
+        UpdatePracticeSanityHud();
+        gameCamera?.SetAttackView(playerSide);
+        hud?.SetTurnOwner(GetPlayerId(playerSide));
+        hud?.ClearAttackProgress();
+
+        var halfNoteLine = new TutorialGuideLineData { text = "한 번만 누르면 비트가 만들어지지 않는다모." };
+        var demoLine = new TutorialGuideLineData
+        {
+            text = "내가 먼저 보여주겠다모!",
+            highlightHighBit = true,
+            highlightLowBit = true
+        };
+
+        yield return PlaySurpriseGuide(
+            new[]
+            {
+                new TutorialGuideLineData { text = "다음은 <b>'불완전 송신'</b>이라모!" },
+                new TutorialGuideLineData { text = "같은 키를 <b>빠르게 두 번</b> 누르면 된다모!" },
+                halfNoteLine,
+                demoLine,
+                new TutorialGuideLineData
+                {
+                    text = "이번엔 네가 별 두 개를 채워보라모!",
+                    highlightStars = true
+                }
+            },
+            (_, line) =>
+            {
+                if (line == halfNoteLine)
+                    ShowIncompleteTransmissionExample();
+                else if (line == demoLine)
+                {
+                    attackTurnRenderer.ClearHalfNote();
+                    dialoguePlayer.BeginExternalManualAdvanceLock();
+                    incompleteTransmissionDemo = StartCoroutine(PlayIncompleteTransmissionDemo());
+                }
+            });
+
+        yield return RunSurprisePractice(
+            RunIncompleteTransmissionAttack,
+            GetIncompleteTransmissionFailureFeedback,
+            new TutorialGuideLineData { text = "좋아! 비트가 온전히 도착했다모!" });
+
+        attackTurnRenderer.ClearAll();
+        hud?.ClearAttackProgress();
+        HidePanelMessages();
+    }
+
+    private void ShowIncompleteTransmissionExample()
+    {
+        Vector3? position = attackTurnRenderer.SpawnHalfAttackNote(playerSide, NoteType.HIGH, 0.5, 1.0);
+        if (position.HasValue)
+            HitEffectSpawner.Instance?.PlayHalfNote(NoteType.HIGH, position.Value, flipX: playerSide == AttackSide.P2);
+    }
+
+    private IEnumerator PlayIncompleteTransmissionDemo()
+    {
+        double startDspTime = GetCurrentOrNextGuideBoundaryDspTime(
+            AudioSettings.dspTime, allowRecentBoundary: false);
+        yield return WaitUntilDspTime(startDspTime);
+
+        PrepareAttackWaitState();
+        attackTurnRenderer.ClearAll();
+        hud?.ClearAttackProgress();
+        hud?.ClearJudgments();
+        showCurrentDefenseKeyHints = false;
+        incompleteTransmissionActive = true;
+        attackTurn.ActivateDoubleTapMode(IncompleteTransmissionTargetNoteCount);
+        attackTurn.StartTutorialAttackDemo(
+            playerSide, null, new[] { NoteType.HIGH, NoteType.LOW }, new[] { 1, 5 },
+            startDspTime);
+        yield return WaitAttackEnd();
+
+        EndIncompleteTransmission(cancelAttack: !attackEnded);
+        attackTurnRenderer.ClearAll();
+        hud?.ClearAttackProgress();
+        dialoguePlayer.EndExternalManualAdvanceLock();
+        incompleteTransmissionDemo = null;
+    }
+
+    private IEnumerator PlaySurpriseGuide(
+        TutorialGuideLineData[] lines,
+        Action<int, TutorialGuideLineData> onLineStarted = null)
     {
         currentStep = TutorialStep.SurpriseDialogue;
         SetTutorialFrameVisible(true);
         HidePanelMessages();
-        yield return dialoguePlayer.PlayLines(lines, guideBeatsPerLine);
+        yield return dialoguePlayer.PlayLines(lines, guideBeatsPerLine, onLineStarted: onLineStarted);
         currentStep = TutorialStep.None;
     }
 
@@ -95,21 +191,42 @@ public partial class TutorialManager
 
     private IEnumerator RunPulseAttack(double startDspTime)
     {
-        practiceAttackHadInput = false;
-        latestAttackResult = default;
-        attackTurn.OnAttackBadTimingInput += HandlePracticeAttackBadTiming;
-        yield return RunPlayerAttackTurn(
-            null, PulseTargetNoteCount, TutorialStep.SurpriseAttackPractice, startDspTime,
+        yield return RunSurpriseAttack(startDspTime, PulseTargetNoteCount,
             () =>
             {
                 pulseAttackActive = true;
                 pulseInterferenceOverlay.SetActive(true);
-            });
-        EndPulseAttack();
+            },
+            EndPulseAttack);
+    }
+
+    private IEnumerator RunIncompleteTransmissionAttack(double startDspTime)
+    {
+        firstIncompletePracticeNote = null;
+        yield return RunSurpriseAttack(startDspTime, IncompleteTransmissionTargetNoteCount,
+            () =>
+            {
+                incompleteTransmissionActive = true;
+                attackTurn.OnHalfNoteIncomplete += HandlePracticeIncompleteNote;
+                attackTurn.ActivateDoubleTapMode(
+                    IncompleteTransmissionTargetNoteCount, countOnlyCompletedExtras: true);
+            },
+            () => EndIncompleteTransmission(cancelAttack: false));
+    }
+
+    private IEnumerator RunSurpriseAttack(double startDspTime, int targetNoteCount, Action begin, Action end)
+    {
+        practiceAttackHadInput = false;
+        latestAttackResult = default;
+        attackTurn.OnAttackBadTimingInput += HandlePracticeAttackBadTiming;
+        yield return RunPlayerAttackTurn(null, targetNoteCount, TutorialStep.SurpriseAttackPractice, startDspTime, begin);
+        attackTurn.OnAttackBadTimingInput -= HandlePracticeAttackBadTiming;
 
         if (!attackEnded)
-        {
             attackTurn.CancelAttack();
+        end();
+        if (!attackEnded)
+        {
             yield break;
         }
 
@@ -140,9 +257,48 @@ public partial class TutorialManager
         return null;
     }
 
+    private TutorialGuideLineData GetIncompleteTransmissionFailureFeedback()
+    {
+        if (!practiceAttackHadInput)
+        {
+            return new TutorialGuideLineData
+            {
+                text = "F나 J를 <b>빠르게 두 번</b> 눌러보라모!",
+                highlightHighBit = true,
+                highlightLowBit = true
+            };
+        }
+
+        if (attackEnded && latestAttackResult.MissingNoteCount == 0 && latestAttackResult.ExtraNoteCount == 0)
+            return null;
+
+        if (firstIncompletePracticeNote is NoteType firstKey)
+        {
+            return new TutorialGuideLineData
+            {
+                text = "<b>같은 키</b>를 두 번 빠르게 눌러보라모!",
+                highlightHighBit = firstKey == NoteType.HIGH,
+                highlightLowBit = firstKey == NoteType.LOW
+            };
+        }
+
+        return new TutorialGuideLineData
+        {
+            text = "노트를 <b>두 개</b>만 완성해서 보내라모!",
+            highlightStars = true
+        };
+    }
+
     private void HandlePracticeAttackBadTiming()
     {
         practiceSanity.ApplyDirect(GetPlayerId(playerSide), practiceSanity.BadTimingInputPenalty);
+        UpdatePracticeSanityHud();
+    }
+
+    private void HandlePracticeIncompleteNote()
+    {
+        firstIncompletePracticeNote ??= attackTurn.IncompleteHalfNoteType;
+        practiceSanity.ApplyDirect(GetPlayerId(playerSide), Atk01SurpriseEventHandler.DefaultIncompletePenalty);
         UpdatePracticeSanityHud();
     }
 
@@ -167,18 +323,41 @@ public partial class TutorialManager
 
     private void EndPulseAttack()
     {
-        if (attackTurn != null)
-            attackTurn.OnAttackBadTimingInput -= HandlePracticeAttackBadTiming;
         if (pulseInterferenceOverlay != null)
             pulseInterferenceOverlay.SetActive(false);
         pulseAttackActive = false;
     }
 
+    private void EndIncompleteTransmission(bool cancelAttack)
+    {
+        if (!incompleteTransmissionActive || attackTurn == null)
+            return;
+
+        incompleteTransmissionActive = false;
+        attackTurn.OnHalfNoteIncomplete -= HandlePracticeIncompleteNote;
+        if (cancelAttack)
+            attackTurn.CancelAttack();
+        attackTurn.DeactivateDoubleTapMode();
+    }
+
     private void StopSurprisePractice()
     {
-        if (pulseAttackActive && attackTurn != null)
-            attackTurn.CancelAttack();
+        if (incompleteTransmissionDemo != null)
+        {
+            StopCoroutine(incompleteTransmissionDemo);
+            incompleteTransmissionDemo = null;
+            dialoguePlayer?.EndExternalManualAdvanceLock();
+        }
+        if (attackTurn != null)
+        {
+            attackTurn.OnAttackBadTimingInput -= HandlePracticeAttackBadTiming;
+            if (pulseAttackActive)
+                attackTurn.CancelAttack();
+        }
         EndPulseAttack();
+        EndIncompleteTransmission(cancelAttack: true);
+        if (attackTurnRenderer != null)
+            attackTurnRenderer.ClearHalfNote();
         if (dialoguePlayer != null)
             dialoguePlayer.ClosePracticeChoices();
     }

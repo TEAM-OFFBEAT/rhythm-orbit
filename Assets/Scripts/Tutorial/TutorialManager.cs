@@ -346,7 +346,7 @@ public partial class TutorialManager : MonoBehaviour
         if (pulsePreview)
         {
             if (pulseInterferenceOverlay != null && practiceSanity != null)
-                yield return RunPulseInterferencePractice();
+                yield return RunSurpriseEventPractice();
             else
                 Debug.LogError("TutorialManager: 펄스 간섭 테스트에 필요한 씬 참조가 없습니다.", this);
             StopGuideMetronome();
@@ -374,7 +374,7 @@ public partial class TutorialManager : MonoBehaviour
 
         if (pulseInterferenceOverlay != null && practiceSanity != null)
         {
-            yield return RunPulseInterferencePractice();
+            yield return RunSurpriseEventPractice();
             StopGuideMetronome();
             // The next tutorial stage has not been connected yet.
             yield break;

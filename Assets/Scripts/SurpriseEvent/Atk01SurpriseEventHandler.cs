@@ -7,8 +7,10 @@ using UnityEngine;
 /// </summary>
 public class Atk01SurpriseEventHandler : MonoBehaviour, ISurpriseEventHandler
 {
+    internal const int DefaultIncompletePenalty = 2;
+
     [Tooltip("반쪽 노트 파괴 1회당 정신력 감소량.")]
-    [SerializeField] private int incompletePenalty = 2;
+    [SerializeField] private int incompletePenalty = DefaultIncompletePenalty;
 
     [Tooltip("4/4박자에서 허용되는 최대 입력 노트 수.")]
     [SerializeField] private int maxNoteCount44 = 5;
