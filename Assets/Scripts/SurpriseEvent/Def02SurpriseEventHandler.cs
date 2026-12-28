@@ -65,8 +65,15 @@ public class Def02SurpriseEventHandler : MonoBehaviour, ISurpriseEventHandler, I
 
     private void OnDisable()
     {
+        CancelEventImmediately();
+    }
+
+    internal void CancelEventImmediately()
+    {
         StopPreludeCoroutine();
         StopFadeOutCoroutine();
+        if (isSubscribed)
+            HitEffectSpawner.Instance?.SetTopLayerMode(false);
         Unsubscribe();
 
         RestoreNotes();

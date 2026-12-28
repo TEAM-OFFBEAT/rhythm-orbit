@@ -9,6 +9,15 @@ public struct DefenseResult
 
 public class DefenseTurn : MonoBehaviour
 {
+    internal enum TapOutcome
+    {
+        Hit,
+        WrongKey,
+        OffBeat
+    }
+
+    internal event System.Action<TapOutcome> OnDefenseTapJudged;
+
     /// <summary>
     /// 방어 턴이 종료되면 판정 결과와 함께 발행.
     /// </summary>
@@ -407,6 +416,7 @@ public class DefenseTurn : MonoBehaviour
 
         if (normalTarget == null)
         {
+            OnDefenseTapJudged?.Invoke(TapOutcome.OffBeat);
             OnDefenseInputResolved?.Invoke(inputNoteType, false);
             if (ghostConversionActive && GetNearestGhostNoteByTime(inputTime) is { } ghostTarget)
                 OnGhostNoteHit?.Invoke(ghostTarget);
@@ -429,6 +439,8 @@ public class DefenseTurn : MonoBehaviour
                 : Judgment.GOOD;
         }
 
+        OnDefenseTapJudged?.Invoke(!isKeySuccess ? TapOutcome.WrongKey :
+            result == Judgment.MISS ? TapOutcome.OffBeat : TapOutcome.Hit);
         ResolveDefenseNote(normalTarget, result);
     }
 

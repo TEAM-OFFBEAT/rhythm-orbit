@@ -696,8 +696,13 @@ public class TutorialDialoguePlayer : MonoBehaviour
         SetStarHighlight(line.highlightStars, line.highlightedStarCount);
         SetActiveSafe(attackJudgeLineHighlightRoot, line.highlightAttackJudgeLine);
         SetActiveSafe(defenseJudgeLineHighlightRoot, showDefenseJudgeLineHighlight);
-        SetActiveSafe(highBitHighlightRoot, line.highlightHighBit);
-        SetActiveSafe(lowBitHighlightRoot, line.highlightLowBit);
+        SetKeyHighlights(line.highlightHighBit, line.highlightLowBit);
+    }
+
+    internal void SetKeyHighlights(bool high, bool low)
+    {
+        SetActiveSafe(highBitHighlightRoot, high);
+        SetActiveSafe(lowBitHighlightRoot, low);
     }
 
     /// <summary>
@@ -709,8 +714,7 @@ public class TutorialDialoguePlayer : MonoBehaviour
         SetStarHighlight(false);
         SetActiveSafe(attackJudgeLineHighlightRoot, false);
         SetActiveSafe(defenseJudgeLineHighlightRoot, false);
-        SetActiveSafe(highBitHighlightRoot, false);
-        SetActiveSafe(lowBitHighlightRoot, false);
+        SetKeyHighlights(false, false);
     }
 
     public void ShowPracticeFeedback(TutorialGuideLineData line, bool allowSkip, Action<bool> onChoice)
