@@ -25,7 +25,8 @@ public partial class TutorialManager : MonoBehaviour
         Complete,
         SurpriseDialogue,
         SurpriseAttackPractice,
-        SurpriseDefensePractice
+        SurpriseDefensePractice,
+        SurprisePracticeEnd
     }
 
     [Header("Core Turn Components")]
@@ -184,6 +185,7 @@ public partial class TutorialManager : MonoBehaviour
     private int nextDemoNoteId;
     public bool IsTutorialCompleted => // 이전 완료 기록이 아니라, 현재 실행 중인 튜토리얼의 완료 여부다.
         currentStep == TutorialStep.Complete; 
+    internal bool CanRestartFromExit => IsTutorialCompleted || currentStep == TutorialStep.SurprisePracticeEnd;
 
     private readonly List<NoteData> lastAttackNotes = new List<NoteData>();
 
@@ -306,7 +308,9 @@ public partial class TutorialManager : MonoBehaviour
     {
 #if UNITY_EDITOR
         bool pulsePreview = UnityEditor.SessionState.GetBool(PulsePracticePreviewKey, false);
+        bool surpriseEndPreview = UnityEditor.SessionState.GetBool(SurprisePracticeEndPreviewKey, false);
         UnityEditor.SessionState.EraseBool(PulsePracticePreviewKey);
+        UnityEditor.SessionState.EraseBool(SurprisePracticeEndPreviewKey);
 #endif
         InitializeTutorial();
 
@@ -338,6 +342,14 @@ public partial class TutorialManager : MonoBehaviour
         yield return WaitUntilDspTime(tutorialStartDspTime);
 
 #if UNITY_EDITOR
+        if (surpriseEndPreview)
+        {
+            yield return PlaySurpriseGuide(new[] { new TutorialGuideLineData { text = SurprisePracticeEndText } },
+                keepLastLineVisible: true);
+            yield return ShowSurprisePracticeExit();
+            yield break;
+        }
+
         if (pulsePreview)
         {
             if (pulseInterferenceOverlay != null && practiceSanity != null)
@@ -381,8 +393,15 @@ public partial class TutorialManager : MonoBehaviour
         currentStep = TutorialStep.Complete;
         CompleteTutorial();
 
-        yield return new WaitForSecondsRealtime(
-            Mathf.Max(0f, completionPanelDelay));
+        yield return OpenTutorialExitAfterDelay();
+    }
+
+    private IEnumerator OpenTutorialExitAfterDelay(bool hideDialogue = false)
+    {
+        yield return new WaitForSecondsRealtime(Mathf.Max(0f, completionPanelDelay));
+
+        if (hideDialogue)
+            dialoguePlayer?.Hide();
 
         if (tutorialExitUI == null)
         {

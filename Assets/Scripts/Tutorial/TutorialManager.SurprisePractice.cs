@@ -7,10 +7,12 @@ public partial class TutorialManager
 {
 #if UNITY_EDITOR
     public const string PulsePracticePreviewKey = "RhythmOrbit.Tutorial.PreviewPulsePractice";
+    public const string SurprisePracticeEndPreviewKey = "RhythmOrbit.Tutorial.PreviewSurpriseEnd";
 #endif
 
     private const int PulseTargetNoteCount = 3;
     private const int IncompleteTransmissionTargetNoteCount = 2;
+    private const string SurprisePracticeEndText = "이걸로 기습 이벤트 연습도 끝이라모!";
 
     [Header("Surprise Event Practice")]
     [SerializeField] private GameObject pulseInterferenceOverlay;
@@ -29,6 +31,14 @@ public partial class TutorialManager
         yield return RunIncompleteTransmissionPractice();
         yield return RunGhostSignalPractice();
         yield return RunAudioReceptionPractice();
+    }
+
+    private IEnumerator ShowSurprisePracticeExit()
+    {
+        // Remove this temporary exit when the long-note section is connected.
+        currentStep = TutorialStep.SurprisePracticeEnd;
+        StopGuideMetronome();
+        yield return OpenTutorialExitAfterDelay(hideDialogue: true);
     }
 
     private IEnumerator RunPulseInterferencePractice()
@@ -150,12 +160,14 @@ public partial class TutorialManager
 
     private IEnumerator PlaySurpriseGuide(
         TutorialGuideLineData[] lines,
-        Action<int, TutorialGuideLineData> onLineStarted = null)
+        Action<int, TutorialGuideLineData> onLineStarted = null,
+        bool keepLastLineVisible = false)
     {
         currentStep = TutorialStep.SurpriseDialogue;
         SetTutorialFrameVisible(true);
         HidePanelMessages();
-        yield return dialoguePlayer.PlayLines(lines, guideBeatsPerLine, onLineStarted: onLineStarted);
+        yield return dialoguePlayer.PlayLines(lines, guideBeatsPerLine, onLineStarted: onLineStarted,
+            keepLastLineVisible: keepLastLineVisible);
         currentStep = TutorialStep.None;
     }
 
@@ -180,7 +192,7 @@ public partial class TutorialManager
             {
                 yield return PlaySurpriseGuide(endLine == null
                     ? new[] { successLine }
-                    : new[] { successLine, endLine });
+                    : new[] { successLine, endLine }, keepLastLineVisible: endLine != null);
                 yield break;
             }
 
@@ -190,7 +202,7 @@ public partial class TutorialManager
             if (!retry)
             {
                 if (endLine != null)
-                    yield return PlaySurpriseGuide(new[] { endLine });
+                    yield return PlaySurpriseGuide(new[] { endLine }, keepLastLineVisible: true);
                 yield break;
             }
         }

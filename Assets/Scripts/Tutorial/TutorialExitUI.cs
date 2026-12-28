@@ -89,10 +89,10 @@ public class TutorialExitUI : MonoBehaviour
     {
         if (exitNoButtonLabel == null) return;
 
-        bool completed = tutorialManager != null &&
-            tutorialManager.IsTutorialCompleted;
+        bool canRestart = tutorialManager != null &&
+            tutorialManager.CanRestartFromExit;
 
-        exitNoButtonLabel.text = completed
+        exitNoButtonLabel.text = canRestart
             ? "다시하기"
             : "계속하기";
     }
@@ -102,7 +102,7 @@ public class TutorialExitUI : MonoBehaviour
         if (isLeaving) return;
 
         if (tutorialManager != null &&
-            tutorialManager.IsTutorialCompleted)
+            tutorialManager.CanRestartFromExit)
         {
             ConfirmRestart();
         }

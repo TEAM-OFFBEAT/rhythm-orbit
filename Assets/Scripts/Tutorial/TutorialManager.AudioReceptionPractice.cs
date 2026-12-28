@@ -47,7 +47,9 @@ public partial class TutorialManager
             RunAudioReceptionTurn,
             GetAudioReceptionFailureFeedback,
             new TutorialGuideLineData { text = "대단하모! 소리만 듣고도 해냈구나모!" },
-            new TutorialGuideLineData { text = "이걸로 기습 이벤트 연습도 끝이라모!" });
+            new TutorialGuideLineData { text = SurprisePracticeEndText });
+
+        yield return ShowSurprisePracticeExit();
     }
 
     private IEnumerator PlayAudioReceptionKeyExample()
