@@ -71,8 +71,6 @@ public partial class TutorialManager : MonoBehaviour
 
     [Header("Tutorial Sanity")]
     [SerializeField] private int tutorialMaxSanity = 100;
-    [SerializeField] private int rallySanityLossPerTurn = 1;
-    [SerializeField] private int tutorialMinimumSanity = 90;
 
     [Header("Defense Reaction")]
     [SerializeField] private int defenseReactionBeats = 4;
@@ -113,13 +111,6 @@ public partial class TutorialManager : MonoBehaviour
     private int latestDefenseMissCount;
     private AudioClip generatedGuideMetronomeLoopClip;
 
-    [Header("Practice Start Messages")]
-    [SerializeField] private string attackPracticeStartMessage = "공격 연습 시작!";
-    [SerializeField] private string defensePracticeStartMessage = "방어 연습 시작!";
-    [SerializeField] private string rallyPracticeStartMessage = "랠리 연습 시작!";
-
-    [SerializeField, Min(0)] private int practiceStartMessageBeats = 1;
-
     [Header("Attack Note UI Demo")]
     [SerializeField] private TutorialNoteExampleView highNoteExampleView;
     [SerializeField] private TutorialNoteExampleView lowNoteExampleView;
@@ -134,9 +125,6 @@ public partial class TutorialManager : MonoBehaviour
     [Header("Attack Beat Demo")]
     [SerializeField] private bool playAttackBeatDemo = true;
 
-    [Tooltip("F 비트가 나온 뒤 J 비트가 나오기까지의 간격. 박자 단위.")]
-    [SerializeField, Min(0f)] private float beatDemoIntervalBeats = 1f;
-    
     [Tooltip("공격 설명 몇 번째 대사 시작 때 F/J 데모 노트를 제거할지 설정한다. 1부터 시작한다.")]
     [SerializeField, Min(1)] private int beatDemoClearLineNumber = 3;
     private Coroutine attackBeatDemoCoroutine;
@@ -162,7 +150,7 @@ public partial class TutorialManager : MonoBehaviour
     //[SerializeField, Min(1)] private int introStarDemoLineNumber = 3;
 
     [Tooltip("인트로에서 예시로 보여줄 목표 별 개수.")]
-    [SerializeField, Min(1)] private int introStarDemoCount = 3;
+    private const int IntroStarDemoCount = 2;
 
     [Header("Guide Lines")]
     [SerializeField] private TutorialGuideLineData[] introGuideLines;
@@ -190,8 +178,6 @@ public partial class TutorialManager : MonoBehaviour
     private int currentDefenseJudgmentIndex;
     
 
-    private int tutorialP1Sanity;
-    private int tutorialP2Sanity;
 
     private double lastAttackStartDspTime;
     private double lastAttackDuration;
@@ -210,6 +196,14 @@ public partial class TutorialManager : MonoBehaviour
 
     private void OnDisable()
     {
+        StopBasicRallyPractice();
+        if (attackTurn != null)
+            attackTurn.OnAttackBadTimingInput -= HandlePracticeAttackBadTiming;
+        if (defenseTurn != null)
+        {
+            defenseTurn.OnDefenseTapJudged -= HandleBasicDefenseTap;
+            defenseTurn.OnJudgment -= HandleBasicDefenseJudgment;
+        }
         StopSurprisePractice();
         StopAttackBeatDemoCoroutine();
         StopAttackDialogueDemoCoroutine();
@@ -360,16 +354,19 @@ public partial class TutorialManager : MonoBehaviour
         attackTurnRenderer.ClearAll();
 
         currentStep = TutorialStep.AttackDialogue;
+        ResetTutorialSanity();
         yield return PlayAttackDialogue();
         yield return RunAttackPractice();
 
         currentStep = TutorialStep.DefenseDialogue;
+        ResetTutorialSanity();
         yield return PlayDefenseDialogueWithAttackTransfer();
 
         yield return RunDefensePractice();
 
         currentStep = TutorialStep.RallyDialogue;
-        yield return PlayDialogue(rallyGuideLines);
+        ResetTutorialSanity();
+        yield return PlayDialogue(rallyGuideLines, keepLastLineVisible: true);
 
         yield return RunRallyPractice();
 
@@ -440,8 +437,7 @@ public partial class TutorialManager : MonoBehaviour
         HidePanelMessages();
 
         ResetTutorialSanity();
-        SetSanityVisible(false);
-        UpdateTutorialSanityHud();
+        SetSanityVisible(true);
         SetTutorialFrameVisible(true);
 
         gameCamera?.SetAttackView(playerSide);
@@ -503,8 +499,13 @@ public partial class TutorialManager : MonoBehaviour
         switch (currentStep)
         {
             case TutorialStep.AttackPractice:
-            case TutorialStep.RallyAttack:
+                basicAttackHadInput = true;
                 attackTurn.OnTap(noteType);
+                break;
+
+            case TutorialStep.RallyAttack:
+                if (!BasicRallyPlayerDefeated)
+                    attackTurn.OnTap(noteType);
                 break;
 
             case TutorialStep.SurpriseAttackPractice:
@@ -513,9 +514,13 @@ public partial class TutorialManager : MonoBehaviour
                 break;
 
             case TutorialStep.DefensePractice:
-            case TutorialStep.RallyDefense:
             case TutorialStep.SurpriseDefensePractice:
                 defenseTurn.OnTap(noteType);
+                break;
+
+            case TutorialStep.RallyDefense:
+                if (!BasicRallyPlayerDefeated)
+                    defenseTurn.OnTap(noteType);
                 break;
 
             default:
@@ -630,223 +635,6 @@ public partial class TutorialManager : MonoBehaviour
         ShowPanelMessagesForPractice();
     }
 
-    private IEnumerator RunAttackPractice()
-    {
-        if (logTurnFlow)
-        {
-            Debug.Log("TutorialManager: AttackPractice 시작");
-        }
-
-        SetTutorialFrameVisible(false);
-        ShowPanelMessagesForPractice();
-
-        ShowPracticeStartMessage(attackPracticeStartMessage);
-
-        bool success = false;
-        bool feedbackVisible = false;
-
-        double intervalSeconds = GetGuideMetronomeIntervalSeconds();
-        double nextAttackStartDspTime = GetCurrentOrNextGuideBoundaryDspTime(AudioSettings.dspTime);
-
-        while (!success)
-        {
-            TutorialPatternData pattern = patternProvider.GetAttackPracticePattern();
-
-            // 예약 시간이 너무 많이 지나갔으면 다음 4박 경계로 보정.
-            while (nextAttackStartDspTime < AudioSettings.dspTime - guideBoundaryLateGraceSeconds)
-            {
-                nextAttackStartDspTime += intervalSeconds;
-            }
-
-            // 첫 공격 연습도 4박 경계선 기준으로 시작.
-            // 단, 경계선을 아주 살짝 지난 경우는 바로 시작해서 긴 공백을 막는다.
-            yield return WaitUntilDspTime(nextAttackStartDspTime);
-
-            yield return RunPlayerAttackTurn(
-                pattern.message,
-                pattern.NoteCount,
-                TutorialStep.AttackPractice,
-                nextAttackStartDspTime
-            );
-
-            success = lastAttackNotes.Count > 0;
-
-            if (!success)
-            {
-                if (!feedbackVisible)
-                {
-                    dialoguePlayer?.Show("<b><color=#FF66BF>F</color></b> / <b><color=#59FF73>J</color></b> 키를 눌러 공격을 보내자모!");
-                    feedbackVisible = true;
-                }
-
-                // 실패해도 피드백을 숨기지 않고, 다음 4박 경계에서 바로 재시도.
-                nextAttackStartDspTime += intervalSeconds;
-                continue;
-            }
-        }
-
-        if (feedbackVisible)
-        {
-            dialoguePlayer?.Hide();
-        }
-
-        // 여기서 바로 방어 설명 단계로 넘어간다.
-        // lastAttackNotes는 다음 PlayDefenseDialogueWithAttackTransfer에서 사용해야 하므로 지우지 않는다.
-    }
-
-    private IEnumerator RunDefensePractice()
-    {
-        if (logTurnFlow)
-        {
-            Debug.Log("TutorialManager: DefensePractice 시작");
-        }
-
-        SetTutorialFrameVisible(false);
-        ShowPanelMessagesForPractice();
-
-        ShowPracticeStartMessage(defensePracticeStartMessage);
-
-        double fourBeatSeconds = GetGuideMetronomeIntervalSeconds();
-
-        // 방어연습 1회 = 상대 공격 4박 + 내 방어 4박 = 8박
-        double practiceSlotSeconds = fourBeatSeconds * 2.0;
-
-        double nextPracticeStartDspTime =
-            GetCurrentOrNextGuideBoundaryDspTime(AudioSettings.dspTime);
-
-        for (int i = 0; i < 3; i++)
-        {
-            while (nextPracticeStartDspTime < AudioSettings.dspTime - guideBoundaryLateGraceSeconds)
-            {
-                nextPracticeStartDspTime += practiceSlotSeconds;
-            }
-
-            yield return WaitUntilDspTime(nextPracticeStartDspTime);
-
-            TutorialDefensePattern pattern = GetDefensePracticePattern(i);
-
-            yield return RunOpponentDemoAttackThenDefense(
-                pattern,
-                TutorialStep.DefensePractice,
-                forcedAttackStartDspTime: nextPracticeStartDspTime,
-                useDefenseViewDelay: false
-            );
-
-            bool isLastPractice = i == 2;
-
-            if (!isLastPractice)
-            {
-                // 추가 대기 없이 다음 턴 위에 자연스럽게 겹쳐서 표시
-                ShowDefensePracticeReaction(i);
-            }
-
-            nextPracticeStartDspTime += practiceSlotSeconds;
-        }
-
-        currentStep = TutorialStep.None;
-    }
-
-    private IEnumerator RunRallyPractice()
-    {
-        if (logTurnFlow)
-        {
-            Debug.Log("TutorialManager: RallyPractice 시작");
-        }
-
-        SetTutorialFrameVisible(false);
-        ShowPanelMessagesForPractice();
-
-        ShowPracticeStartMessage(rallyPracticeStartMessage);
-
-        ResetTutorialSanity();
-        SetSanityVisible(true);
-        UpdateTutorialSanityHud();
-
-        double fourBeatSeconds = GetGuideMetronomeIntervalSeconds();
-        double nextTurnStartDspTime = GetCurrentOrNextGuideBoundaryDspTime(AudioSettings.dspTime);
-
-        // 랠리 설명이 방금 끝난 직후라면 바로 현재 4박 경계로 붙이고,
-        // 너무 늦었으면 다음 4박 경계로 보정.
-        while (nextTurnStartDspTime < AudioSettings.dspTime - guideBoundaryLateGraceSeconds)
-        {
-            nextTurnStartDspTime += fourBeatSeconds;
-        }
-
-        yield return WaitUntilDspTime(nextTurnStartDspTime);
-
-        for (int turn = 0; turn < rallyTurnCount; turn++)
-        {
-            bool isPlayerAttack = turn % 2 == 0;
-
-            if (isPlayerAttack)
-            {
-                TutorialPatternData pattern = patternProvider.GetRallyPlayerPattern(turn);
-
-                if (pattern == null || pattern.NoteCount <= 0)
-                {
-                    Debug.LogError($"TutorialManager: RallyPlayerPattern이 비어 있음. turn:{turn}");
-                    yield break;
-                }
-
-                yield return RunPlayerAttackTurn(
-                    pattern.message,
-                    pattern.NoteCount,
-                    TutorialStep.RallyAttack,
-                    nextTurnStartDspTime
-                );
-
-                yield return RunDefenseTurnForExistingNotes(
-                    attackerSide: playerSide,
-                    isAiDefense: true,
-                    inputStep: TutorialStep.None,
-                    useViewTransitionDelay: false
-                );
-
-                //ApplyTutorialRallySanityLoss(GetOpponentSide(playerSide));
-            }
-            else
-            {
-                TutorialPatternData pattern = patternProvider.GetRallyOpponentPattern(turn);
-
-                if (pattern == null || pattern.NoteCount <= 0)
-                {
-                    Debug.LogError($"TutorialManager: RallyOpponentPattern이 비어 있음. turn:{turn}");
-                    yield break;
-                }
-
-                yield return RunOpponentDemoAttackThenDefense(
-                    pattern,
-                    TutorialStep.RallyDefense,
-                    forcedAttackStartDspTime: nextTurnStartDspTime,
-                    useDefenseViewDelay: false
-                );
-
-                if (latestDefenseResultAvailable && latestDefenseMissCount > 0)
-                {
-                    ApplyTutorialRallySanityLoss(playerSide);
-                }
-            }
-
-            attackTurnRenderer.ClearAll();
-            hud?.ClearAttackProgress();
-            hud?.ClearJudgments();
-            // 패널 메시지는 방어 종료 직후 표시되므로 여기서 지우지 않는다.
-            // 각 턴 시작 시 RunPlayerAttackTurn / RunOpponentDemoAttackThenDefense 안에서 ClearPanelMessages()를 호출한다.
-
-            // 랠리 1턴 = 공격 4박 + 방어 4박 = 8박
-            nextTurnStartDspTime += fourBeatSeconds * 2.0;
-
-            // 기존 betweenTurnDelay는 쓰지 않음.
-            // 다음 턴 시작 시점이 이미 8박 단위로 정해져 있기 때문.
-            while (nextTurnStartDspTime < AudioSettings.dspTime - guideBoundaryLateGraceSeconds)
-            {
-                nextTurnStartDspTime += fourBeatSeconds * 2.0;
-            }
-
-            yield return WaitUntilDspTime(nextTurnStartDspTime);
-        }
-    }
-
     /// <summary>
     /// 기존 AttackTurn.StartLocalPlayerAttack을 사용해 플레이어 공격 턴을 재생한다.
     /// AttackTurn 내부에서 AttackTurnRenderer.BeginAttackVisual과 SpawnAttackNote가 호출된다.
@@ -896,7 +684,8 @@ public partial class TutorialManager : MonoBehaviour
         TutorialDefensePattern pattern,
         TutorialStep defenseInputStep,
         double? forcedAttackStartDspTime = null,
-        bool useDefenseViewDelay = true
+        bool useDefenseViewDelay = true,
+        Action onDefenseStarted = null
     )
     {
         AttackSide attackerSide = GetOpponentSide(playerSide);
@@ -938,7 +727,8 @@ public partial class TutorialManager : MonoBehaviour
             attackerSide,
             isAiDefense: false,
             inputStep: defenseInputStep,
-            useViewTransitionDelay: useDefenseViewDelay
+            useViewTransitionDelay: useDefenseViewDelay,
+            onDefenseStarted: onDefenseStarted
         );
     }
 
@@ -959,7 +749,8 @@ public partial class TutorialManager : MonoBehaviour
         bool isAiDefense,
         TutorialStep inputStep,
         bool useViewTransitionDelay = true,
-        double? forcedDefenseStartDspTime = null
+        double? forcedDefenseStartDspTime = null,
+        Action onDefenseStarted = null
     )
     {
         if (lastAttackNotes.Count == 0)
@@ -1028,17 +819,18 @@ public partial class TutorialManager : MonoBehaviour
             networkManager: null,
             remoteAttackStartDspTime: remoteAttackStartForDefense
         );
+        onDefenseStarted?.Invoke();
 
         float timeout = Mathf.Max(2f, (float)lastAttackDuration + 5f);
         float elapsed = 0f;
 
-        while (!defenseEnded && elapsed < timeout)
+        while (!defenseEnded && !BasicRallyPlayerDefeated && elapsed < timeout)
         {
             elapsed += Time.unscaledDeltaTime;
             yield return null;
         }
 
-        if (!defenseEnded)
+        if (!defenseEnded && !BasicRallyPlayerDefeated)
         {
             Debug.LogWarning("TutorialManager: DefenseTurn 종료 이벤트를 받지 못해 timeout으로 진행.");
         }
@@ -1064,13 +856,13 @@ public partial class TutorialManager : MonoBehaviour
         float timeout = 10f;
         float elapsed = 0f;
 
-        while (!attackEnded && elapsed < timeout)
+        while (!attackEnded && !BasicRallyPlayerDefeated && elapsed < timeout)
         {
             elapsed += Time.unscaledDeltaTime;
             yield return null;
         }
 
-        if (!attackEnded)
+        if (!attackEnded && !BasicRallyPlayerDefeated)
         {
             Debug.LogWarning("TutorialManager: AttackTurn 종료 이벤트를 받지 못해 timeout으로 진행.");
         }
@@ -1213,7 +1005,8 @@ public partial class TutorialManager : MonoBehaviour
     private JudgmentLabel GetDefenseLabel(AttackSide attackerSide)
         => attackerSide == AttackSide.P1 ? p2DefenseJudgmentLabel : p1DefenseJudgmentLabel;
 
-    private IEnumerator PlayDialogue(TutorialGuideLineData[] lines)
+    private IEnumerator PlayDialogue(TutorialGuideLineData[] lines, bool keepLastLineVisible = false,
+        bool blinkBeforeNextSequence = false)
     {
         if (dialoguePlayer == null)
         {
@@ -1223,33 +1016,11 @@ public partial class TutorialManager : MonoBehaviour
         SetTutorialFrameVisible(true);
         HidePanelMessages();
 
-        double startDspTime = GetCurrentOrNextGuideBoundaryDspTime(AudioSettings.dspTime);
-
         yield return dialoguePlayer.PlayLines(
             lines,
             guideBeatsPerLine,
-            hideWhenFinished: true,
-            onLineStarted: null,
-            forcedStartDspTime: startDspTime
-        );
-    }
-
-    private IEnumerator PlayDialogue(TutorialGuideLineData[] lines, double forcedStartDspTime)
-    {
-        if (dialoguePlayer == null)
-        {
-            yield break;
-        }
-
-        SetTutorialFrameVisible(true);
-        HidePanelMessages();
-
-        yield return dialoguePlayer.PlayLines(
-            lines,
-            guideBeatsPerLine,
-            hideWhenFinished: true,
-            onLineStarted: null,
-            forcedStartDspTime: forcedStartDspTime
+            keepLastLineVisible: keepLastLineVisible,
+            blinkBeforeNextSequence: blinkBeforeNextSequence
         );
     }
 
@@ -1272,13 +1043,12 @@ public partial class TutorialManager : MonoBehaviour
         yield return dialoguePlayer.PlayLines(
             introGuideLines,
             guideBeatsPerLine,
-            hideWhenFinished: true,
             onLineStarted: HandleIntroGuideLineStarted,
-            forcedStartDspTime: startDspTime
+            forcedStartDspTime: startDspTime,
+            keepLastLineVisible: true,
+            blinkBeforeNextSequence: true
         );
 
-        hud?.ClearAttackProgress();
-        //dialoguePlayer.ClearLineVisualCues();
     }
 
     /// <summary>
@@ -1299,11 +1069,7 @@ public partial class TutorialManager : MonoBehaviour
         SetTutorialFrameVisible(true);
         HidePanelMessages();
 
-        if (attackBeatDemoCoroutine != null)
-        {
-            StopCoroutine(attackBeatDemoCoroutine);
-            attackBeatDemoCoroutine = null;
-        }
+        StopAttackBeatDemoCoroutine();
 
         StopAttackDialogueDemoCoroutine();
 
@@ -1314,9 +1080,9 @@ public partial class TutorialManager : MonoBehaviour
         yield return dialoguePlayer.PlayLines(
             attackGuideLines,
             guideBeatsPerLine,
-            hideWhenFinished: true,
             onLineStarted: HandleAttackGuideLineStarted,
-            forcedStartDspTime: startDspTime
+            forcedStartDspTime: startDspTime,
+            keepLastLineVisible: true
         );
 
         if (attackDialogueDemoCoroutine != null)
@@ -1324,11 +1090,7 @@ public partial class TutorialManager : MonoBehaviour
             yield return attackDialogueDemoCoroutine;
         }
 
-        if (attackBeatDemoCoroutine != null)
-        {
-            StopCoroutine(attackBeatDemoCoroutine);
-            attackBeatDemoCoroutine = null;
-        }
+        StopAttackBeatDemoCoroutine();
     }
 
 
@@ -1402,6 +1164,7 @@ public partial class TutorialManager : MonoBehaviour
 
         StopCoroutine(attackBeatDemoCoroutine);
         attackBeatDemoCoroutine = null;
+        dialoguePlayer?.EndExternalManualAdvanceLock();
     }
 
     /// <summary>
@@ -1481,8 +1244,14 @@ public partial class TutorialManager : MonoBehaviour
     }
     private void ResetTutorialSanity()
     {
-        tutorialP1Sanity = tutorialMaxSanity;
-        tutorialP2Sanity = tutorialMaxSanity;
+        if (practiceSanity == null)
+        {
+            hud?.UpdateSanity(tutorialMaxSanity, tutorialMaxSanity, tutorialMaxSanity);
+            return;
+        }
+
+        practiceSanity.ResetSanity();
+        UpdatePracticeSanityHud();
     }
 
     private void SetSanityVisible(bool visible)
@@ -1496,25 +1265,6 @@ public partial class TutorialManager : MonoBehaviour
         {
             opponentSanityUiRoot.SetActive(visible);
         }
-    }
-
-    private void UpdateTutorialSanityHud()
-    {
-        hud?.UpdateSanity(tutorialP1Sanity, tutorialP2Sanity, tutorialMaxSanity);
-    }
-
-    private void ApplyTutorialRallySanityLoss(AttackSide damagedSide)
-    {
-        if (damagedSide == AttackSide.P1)
-        {
-            tutorialP1Sanity = Mathf.Max(tutorialMinimumSanity, tutorialP1Sanity - rallySanityLossPerTurn);
-        }
-        else
-        {
-            tutorialP2Sanity = Mathf.Max(tutorialMinimumSanity, tutorialP2Sanity - rallySanityLossPerTurn);
-        }
-
-        UpdateTutorialSanityHud();
     }
 
     private int GetPlayerId(AttackSide side)
@@ -1606,25 +1356,6 @@ public partial class TutorialManager : MonoBehaviour
     }
 
     /// <summary>
-    /// 방어 연습 결과에 따라 튜토리얼 반응 문장을 표시한다.
-    /// 턴 진행을 멈추지 않는다.
-    /// </summary>
-    private void ShowDefensePracticeReaction(int practiceIndex)
-    {
-        if (dialoguePlayer == null)
-        {
-            return;
-        }
-
-        string reaction = GetDefensePracticeReaction(practiceIndex);
-
-        dialoguePlayer.ShowReactionForBeats(
-            reaction,
-            defenseReactionBeats
-        );
-    }
-
-    /// <summary>
     /// 방어 연습용 패턴을 반환한다.
     /// 방어 연습에서는 노트 위 F/J 키 힌트를 표시하지 않는다.
     /// </summary>
@@ -1655,50 +1386,6 @@ public partial class TutorialManager : MonoBehaviour
                     showKeyHints: false,
                     gridSteps: new[] { 2, 3, 5 }
                 );
-        }
-    }
-
-    /// <summary>
-    /// 최근 방어 결과를 기준으로 피드백 문장을 만든다.
-    /// </summary>
-    private string GetDefensePracticeReaction(int practiceIndex)
-    {
-        if (!latestDefenseResultAvailable)
-        {
-            return "결과를 확인하지 못했지만, 다음 연습으로 넘어가보겠다모.";
-        }
-
-        if (latestDefenseTotalCount <= 0)
-        {
-            return "아직 받아칠 비트가 없었다모. 다음 신호를 다시 확인해보자모.";
-        }
-
-        if (latestDefenseMissCount == 0)
-        {
-            switch (practiceIndex)
-            {
-                case 0:
-                    return "첫 신호를 정확히 받아쳤다모!";
-                case 1:
-                    return "이대로 한 번 더!";
-                default:
-                    return "아주 좋다모!";
-            }
-        }
-
-        if (latestDefenseMissCount < latestDefenseTotalCount)
-        {
-            return "괜찮다모. 다음번엔 완벽히 받아칠 수 있을 거다모.";
-        }
-
-        switch (practiceIndex)
-        {
-            case 0:
-                return "괜찮다모. 지금은 타이밍을 익히는 단계다모!";
-            case 1:
-                return "<b><color=#FF66BF>고주파는</color></b>는 <b><color=#FF66BF>F</color></b>, <b><color=#59FF73>저주파</color></b>는 <b><color=#59FF73>J</color></b>를 기억해모!";
-            default:
-                return "연습은 실전에서도 이어진다모!";
         }
     }
 
@@ -2108,29 +1795,14 @@ public partial class TutorialManager : MonoBehaviour
 
         StopDefenseDialogueDemoCoroutine();
 
-        if (lastAttackNotes.Count == 0)
-        {
-            Debug.LogWarning("TutorialManager: 방어 설명용 공격 노트가 없어 일반 대사만 재생한다.");
-
-            yield return dialoguePlayer.PlayLines(
-                defenseGuideLines,
-                guideBeatsPerLine,
-                hideWhenFinished: true,
-                onLineStarted: HandleDefenseGuideLineStarted,
-                forcedStartDspTime: AudioSettings.dspTime
-            );
-
-            yield break;
-        }
-
         // 방어 설명 자체는 즉시 시작한다.
         // 실제 방어 데모는 playDefenseTurnDemo가 켜진 대사에서 별도로 시작한다.
         yield return dialoguePlayer.PlayLines(
             defenseGuideLines,
             guideBeatsPerLine,
-            hideWhenFinished: true,
             onLineStarted: HandleDefenseGuideLineStarted,
-            forcedStartDspTime: AudioSettings.dspTime
+            forcedStartDspTime: AudioSettings.dspTime,
+            keepLastLineVisible: true
         );
 
         // 정상 흐름에서는 대사가 방어 데모 종료를 기다리므로 이미 null이어야 한다.
@@ -2144,29 +1816,6 @@ public partial class TutorialManager : MonoBehaviour
         hud?.ClearAttackProgress();
         hud?.ClearJudgments();
         hud?.ClearPanelMessages();
-    }
-
-    /// <summary>
-    /// 연습 단계 시작 안내 문구를 짧게 표시한다.
-    /// 4박자 설명 대사와 별개로, 턴 진행 시간을 추가로 차지하지 않는다.
-    /// </summary>
-    private void ShowPracticeStartMessage(string message)
-    {
-        if (dialoguePlayer == null)
-        {
-            return;
-        }
-
-        if (string.IsNullOrWhiteSpace(message))
-        {
-            return;
-        }
-
-        dialoguePlayer.ShowReactionForBeats(
-            message,
-            practiceStartMessageBeats,
-            hideWhenFinished: true
-        );
     }
 
     /// <summary>
@@ -2214,7 +1863,7 @@ public partial class TutorialManager : MonoBehaviour
             ClearBeatDemoNotes();
 
             attackBeatDemoCoroutine = StartCoroutine(
-                PlayAttackBeatDemoSequence(lineIndex, lineData)
+                PlayAttackBeatDemoSequence()
             );
 
             return;
@@ -2281,10 +1930,21 @@ public partial class TutorialManager : MonoBehaviour
 
         if (lastAttackNotes.Count == 0)
         {
-            Debug.LogWarning("TutorialManager: 방어 데모를 재생할 lastAttackNotes가 없음.");
-            dialoguePlayer?.EndExternalManualAdvanceLock();
-            defenseDialogueDemoCoroutine = null;
-            yield break;
+            TutorialPatternData pattern = patternProvider.GetAttackPracticePattern();
+            lastAttackDuration = GetGuideMetronomeIntervalSeconds();
+            lastAttackStartDspTime = AudioSettings.dspTime;
+            currentAttackMessage = pattern.message;
+            for (int i = 0; i < pattern.NoteCount; i++)
+            {
+                var note = new NoteData
+                {
+                    noteId = nextDemoNoteId++,
+                    noteType = pattern.notes[i],
+                    noteRelativeTime = (i + 1) * GetTutorialBeatSeconds()
+                };
+                lastAttackNotes.Add(note);
+                attackTurnRenderer.SpawnAttackNote(playerSide, note, lastAttackDuration);
+            }
         }
 
         // 기존 판정선 강조 UI 대신 실제 방어턴 데모를 보여준다.
@@ -2366,7 +2026,6 @@ public partial class TutorialManager : MonoBehaviour
 
             ClearBeatDemoNotes();
             attackTurnRenderer.ClearAll();
-            hud?.ClearAttackProgress();
             hud?.ClearJudgments();
 
             currentHudAttackerSide = attackerSide;
@@ -2451,51 +2110,40 @@ public partial class TutorialManager : MonoBehaviour
     }
 
     /// <summary>
-    /// 공격 설명 중 F 비트와 J 비트를 박자 단위 간격으로 순서대로 보여준다.
+    /// 공격 설명 중 F 비트와 J 비트를 각각 2번과 4번 슬롯에 보여준다.
     /// </summary>
-    private IEnumerator PlayAttackBeatDemoSequence(int lineIndex, TutorialGuideLineData lineData)
+    private IEnumerator PlayAttackBeatDemoSequence()
     {
+        dialoguePlayer?.BeginExternalManualAdvanceLock();
 
-        SpawnBeatDemoNote(
-            NoteType.HIGH,
-            demoHighNotePositionRatio
-        );
+        double beatSeconds = 60.0 / Mathf.Max(1f, tutorialBpm);
+        double slotSeconds = beatSeconds / 2;
+        double elapsed = Math.Max(0.0, AudioSettings.dspTime - tutorialStartDspTime);
+        double firstBeat = tutorialStartDspTime + Math.Ceiling(elapsed / beatSeconds) * beatSeconds;
 
-        float intervalSeconds = GetTutorialBeatSeconds() * Mathf.Max(0f, beatDemoIntervalBeats);
+        yield return WaitUntilDspTime(firstBeat + 2 * slotSeconds);
+        SpawnBeatDemoNote(NoteType.HIGH, demoHighNotePositionRatio);
+        PlayTutorialHitSfx(NoteType.HIGH);
 
-        if (intervalSeconds > 0f)
-        {
-            yield return new WaitForSecondsRealtime(intervalSeconds);
-        }
+        yield return WaitUntilDspTime(firstBeat + 4 * slotSeconds);
+        SpawnBeatDemoNote(NoteType.LOW, demoLowNotePositionRatio);
+        PlayTutorialHitSfx(NoteType.LOW);
 
-
-        SpawnBeatDemoNote(
-            NoteType.LOW,
-            demoLowNotePositionRatio
-        );
-
+        dialoguePlayer?.EndExternalManualAdvanceLock();
         attackBeatDemoCoroutine = null;
     }
 
     /// <summary>
     /// 인트로 설명 문장 시작 시 호출된다.
-    /// 별 강조가 켜진 줄에서 목표 탭 수 UI를 함께 표시한다.
+    /// 별 강조가 끝날 때 실제 목표 별로 넘겨 B2 시범까지 표시한다.
     /// </summary>
     private void HandleIntroGuideLineStarted(int lineIndex, TutorialGuideLineData lineData)
     {
-        if (lineData == null)
+        if (lineData != null && !lineData.highlightStars && lineIndex > 0 &&
+            introGuideLines[lineIndex - 1]?.highlightStars == true)
         {
-            return;
+            hud?.UpdateAttackProgress(0, IntroStarDemoCount);
         }
-
-        if (!lineData.highlightStars)
-        {
-            return;
-        }
-
-        //hud?.ClearAttackProgress();
-        //hud?.UpdateAttackProgress(0, introStarDemoCount);
-
     }
 
     /// <summary>

@@ -162,7 +162,8 @@ public partial class TutorialManager
     private IEnumerator RunSurprisePractice(
         Func<double, IEnumerator> runAttempt,
         Func<TutorialGuideLineData> getFailureFeedback,
-        TutorialGuideLineData successLine)
+        TutorialGuideLineData successLine,
+        TutorialGuideLineData endLine = null)
     {
         int failureCount = 0;
         while (true)
@@ -177,18 +178,32 @@ public partial class TutorialManager
             TutorialGuideLineData failure = getFailureFeedback();
             if (failure == null)
             {
-                yield return PlaySurpriseGuide(new[] { successLine });
+                yield return PlaySurpriseGuide(endLine == null
+                    ? new[] { successLine }
+                    : new[] { successLine, endLine });
                 yield break;
             }
 
             failureCount++;
-            bool? retry = null;
-            SetTutorialFrameVisible(true);
-            dialoguePlayer.ShowPracticeFeedback(failure, failureCount >= 2, choice => retry = choice);
-            yield return new WaitUntil(() => retry.HasValue);
-            if (retry == false)
+            bool retry = false;
+            yield return WaitForPracticeChoice(failure, failureCount, choice => retry = choice);
+            if (!retry)
+            {
+                if (endLine != null)
+                    yield return PlaySurpriseGuide(new[] { endLine });
                 yield break;
+            }
         }
+    }
+
+    private IEnumerator WaitForPracticeChoice(
+        TutorialGuideLineData feedback, int failureCount, Action<bool> onChoice)
+    {
+        bool? retry = null;
+        SetTutorialFrameVisible(true);
+        dialoguePlayer.ShowPracticeFeedback(feedback, failureCount >= 2, choice => retry = choice);
+        yield return new WaitUntil(() => retry.HasValue);
+        onChoice(retry.Value);
     }
 
     private IEnumerator RunPulseAttack(double startDspTime)
@@ -293,6 +308,9 @@ public partial class TutorialManager
 
     private void HandlePracticeAttackBadTiming()
     {
+        if (practiceSanity == null)
+            return;
+
         practiceSanity.ApplyDirect(GetPlayerId(playerSide), practiceSanity.BadTimingInputPenalty);
         UpdatePracticeSanityHud();
     }

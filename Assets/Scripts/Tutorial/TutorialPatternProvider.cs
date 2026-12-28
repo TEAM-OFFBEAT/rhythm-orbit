@@ -143,10 +143,9 @@ public class TutorialPatternProvider : MonoBehaviour
             new[]
             {
                 NoteType.HIGH,
-                NoteType.LOW,
-                NoteType.HIGH
+                NoteType.LOW
             },
-            new[] { 2, 4, 6 }
+            new[] { 2, 4 }
         );
     }
 }

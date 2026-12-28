@@ -386,7 +386,9 @@ public class TutorialDialoguePlayer : MonoBehaviour
         bool hideWhenFinished = true,
         Action<int, TutorialGuideLineData> onLineStarted = null,
         double? forcedStartDspTime = null,
-        bool autoAdvance = false
+        bool autoAdvance = false,
+        bool keepLastLineVisible = false,
+        bool blinkBeforeNextSequence = false
     )
     {
         if (lines == null || lines.Length == 0)
@@ -459,7 +461,17 @@ public class TutorialDialoguePlayer : MonoBehaviour
             }
         }
 
-        if (hideWhenFinished)
+        if (keepLastLineVisible)
+        {
+            ClearHighlights();
+            ResetManualAdvanceState();
+            if (blinkBeforeNextSequence && useBlinkBetweenLines && blinkSecondsBetweenLines > 0f)
+            {
+                ClearGuideText();
+                yield return PauseableWait(blinkSecondsBetweenLines);
+            }
+        }
+        else if (hideWhenFinished)
         {
             Hide();
         }
@@ -690,11 +702,13 @@ public class TutorialDialoguePlayer : MonoBehaviour
 
         SetRymoPortrait(line.rymoPortrait);
 
+        bool showAttackJudgeLineHighlight =
+            line.highlightAttackJudgeLine && !line.playAttackTurnDemo;
         bool showDefenseJudgeLineHighlight =
             line.highlightDefenseJudgeLine && !line.playDefenseTurnDemo;
 
         SetStarHighlight(line.highlightStars, line.highlightedStarCount);
-        SetActiveSafe(attackJudgeLineHighlightRoot, line.highlightAttackJudgeLine);
+        SetActiveSafe(attackJudgeLineHighlightRoot, showAttackJudgeLineHighlight);
         SetActiveSafe(defenseJudgeLineHighlightRoot, showDefenseJudgeLineHighlight);
         SetKeyHighlights(line.highlightHighBit, line.highlightLowBit);
     }
@@ -819,6 +833,17 @@ public class TutorialDialoguePlayer : MonoBehaviour
 
     public void ShowTemporary(string text, float seconds, bool hideWhenFinished = true)
     {
+        StartTemporaryMessage(text, seconds, hideWhenFinished, null);
+    }
+
+    internal void ShowPracticeLine(TutorialGuideLineData line, int beats)
+    {
+        StartTemporaryMessage(line.text, GetBeatSeconds() * Mathf.Max(1, beats), true, line);
+    }
+
+    private void StartTemporaryMessage(
+        string text, float seconds, bool hideWhenFinished, TutorialGuideLineData line)
+    {
         if (string.IsNullOrWhiteSpace(text))
         {
             ClearGuideText();
@@ -829,14 +854,14 @@ public class TutorialDialoguePlayer : MonoBehaviour
         StopTemporaryMessage();
 
         temporaryMessageCoroutine = StartCoroutine(
-            ShowTemporaryRoutine(text, seconds, hideWhenFinished)
+            ShowTemporaryRoutine(text, seconds, hideWhenFinished, line)
         );
     }
 
-    private IEnumerator ShowTemporaryRoutine(string text, float seconds, bool hideWhenFinished)
+    private IEnumerator ShowTemporaryRoutine(
+        string text, float seconds, bool hideWhenFinished, TutorialGuideLineData line)
     {
-
-        ClearHighlights();
+        ApplyLineVisual(line);
 
         float safeSeconds = Mathf.Max(0.1f, seconds);
         float typingSeconds = CalculateTypingSeconds(safeSeconds, blinkSeconds: 0f);
@@ -848,11 +873,6 @@ public class TutorialDialoguePlayer : MonoBehaviour
         if (hideWhenFinished)
         {
             Hide();
-        }
-        else
-        {
-            ClearGuideText();
-            SetGuidePanelVisible(false);
         }
 
         temporaryMessageCoroutine = null;
