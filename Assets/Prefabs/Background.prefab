@@ -377,8 +377,9 @@ MonoBehaviour:
   sparkleLayer: {fileID: 2832677344381121224}
   planetLayer: {fileID: 5413895493820638655}
   spaceFactor: 0.8
-  sparkleFactor: 0.1
-  planetFactor: 0.5
+  sparkleFactor: -0.4
+  planetFactor: 0.3
+  followSmoothTime: 0.3
   spaceSprites:
   - {fileID: -7443756053782179069, guid: 84f3a821e867ca14b8265b9d7df7fe98, type: 3}
   - {fileID: 3431957961771140920, guid: 279d343bde7dc904798c459eec53f915, type: 3}

@@ -12,6 +12,12 @@ public class GameCamera : MonoBehaviour
     [SerializeField] private float smoothTime = 0.15f;
 
     private float targetX;
+
+    /// <summary>
+    /// 카메라가 이동 중인 목표 X 좌표.
+    /// </summary>
+    public float TargetX => targetX;
+
     private float velocityX;
     private int lastScreenWidth;
     private int lastScreenHeight;

@@ -2,9 +2,11 @@ using UnityEngine;
 
 /// <summary>
 /// 카메라 이동에 반응하여 배경 레이어를 패럴랙스 스크롤링.
-/// 각 레이어는 카메라 이동 거리의 일부만큼 반대 방향으로 이동한다.
+/// 배경은 카메라와 동시에 출발해 더 늦게 멈추며, 멈춘 위치는 레이어별 비율로 정해진다.
 /// 라운드 전환 시 레이어별 스프라이트를 서서히 교체한다.
 /// </summary>
+// GameCamera가 이번 프레임 위치를 확정한 뒤 실행해야 레이어가 한 프레임 밀리지 않는다.
+[DefaultExecutionOrder(1)]
 public class ParallaxBackground : MonoBehaviour
 {
     [Header("References")]
@@ -18,6 +20,10 @@ public class ParallaxBackground : MonoBehaviour
     [SerializeField] private float sparkleFactor = 0.25f;
     [SerializeField] private float planetFactor = 0.333f;
 
+    [Header("Follow")]
+    [Tooltip("배경이 멈추기까지의 감속 시간(초). 약 3배 시간에 95%까지 도착하며, 클수록 늦게 멈춘다.")]
+    [SerializeField, Min(0.01f)] private float followSmoothTime = 0.3f;
+
     [Header("Round Sprites")]
     [SerializeField] private Sprite[] spaceSprites;
     [SerializeField] private Sprite[] sparkleSprites;
@@ -26,7 +32,9 @@ public class ParallaxBackground : MonoBehaviour
     [Header("Transition")]
     [SerializeField] private float transitionDuration = 1f;
 
+    private GameCamera gameCamera;
     private float cameraStartX;
+    private float followedDelta;
     private Vector3 spaceStartLocalPos;
     private Vector3 sparkleStartLocalPos;
     private Vector3 planetStartLocalPos;
@@ -47,6 +55,7 @@ public class ParallaxBackground : MonoBehaviour
         if (targetCamera == null)
             targetCamera = Camera.main;
 
+        gameCamera = targetCamera.GetComponent<GameCamera>();
         cameraStartX = targetCamera.transform.position.x;
         spaceStartLocalPos   = spaceLayer   != null ? spaceLayer.localPosition   : Vector3.zero;
         sparkleStartLocalPos = sparkleLayer != null ? sparkleLayer.localPosition : Vector3.zero;
@@ -56,25 +65,30 @@ public class ParallaxBackground : MonoBehaviour
     private void LateUpdate()
     {
         float cameraDelta = targetCamera.transform.position.x - cameraStartX;
+        // 카메라의 현재 위치를 쫓으면 출발도 늦어지므로, 카메라와 같은 목표를 향해 바로 출발한다.
+        float targetDelta = gameCamera.TargetX - cameraStartX;
+        followedDelta = Mathf.Lerp(targetDelta, followedDelta, Mathf.Exp(-Time.deltaTime / followSmoothTime));
+        // 카메라와 배경의 이동량 차이를 더해, 화면에서는 배경이 따로 감속하는 것처럼 보이게 한다.
+        float lead = cameraDelta - followedDelta;
 
         if (spaceLayer != null)
         {
             Vector3 pos = spaceStartLocalPos;
-            pos.x += cameraDelta * spaceFactor;
+            pos.x += lead + followedDelta * spaceFactor;
             spaceLayer.localPosition = pos;
         }
 
         if (sparkleLayer != null)
         {
             Vector3 pos = sparkleStartLocalPos;
-            pos.x -= cameraDelta * sparkleFactor;
+            pos.x += lead - followedDelta * sparkleFactor;
             sparkleLayer.localPosition = pos;
         }
 
         if (planetLayer != null)
         {
             Vector3 pos = planetStartLocalPos;
-            pos.x -= cameraDelta * planetFactor;
+            pos.x += lead - followedDelta * planetFactor;
             planetLayer.localPosition = pos;
         }
     }
